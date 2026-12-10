@@ -46,6 +46,24 @@ SUITE(report_bitset)
         CHECK(not volume.test(consumer::VOLUME_DECREMENT));
     };
 
+    TEST_CASE("testing usages outside the set")
+    {
+        // a multiple of 8 bits, so an out of range index would read past the storage
+        using leds8 =
+            hid::report_bitset<leds::NUM_LOCK, leds::CAPS_LOCK, leds::SCROLL_LOCK, leds::COMPOSE,
+                               leds::KANA, leds::POWER, leds::SHIFT, leds::DO_NOT_DISTURB>;
+        static_assert(sizeof(leds8) == 1);
+        static_assert(not leds8().test(leds::MUTE));
+        leds8 all;
+        all.set<leds::NUM_LOCK>();
+        CHECK(not all.test(leds::MUTE));
+        CHECK(not volume_bitset().test(consumer::VOLUME));
+
+        using leds_range = hid::report_bitset_range<leds::NUM_LOCK, leds::KANA>;
+        static_assert(not leds_range().test(leds::MUTE));
+        CHECK(not leds_range().test(leds::MUTE));
+    };
+
     TEST_CASE("compile-time usage API")
     {
         volume_bitset volume;

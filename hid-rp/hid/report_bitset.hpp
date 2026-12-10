@@ -2,7 +2,6 @@
 #pragma once
 
 #include <array>
-#include <cassert>
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
 #include "hid/usage.hpp"
@@ -88,6 +87,7 @@ class report_bitset_range
     constexpr void reset() { bits_.fill(0); }
     constexpr bool reset(T usage) { return set(usage, false); }
     constexpr bool flip(T usage) { return set(usage, !test(usage)); }
+    /// @return true if the usage is in range and set, false otherwise
     [[nodiscard]] constexpr bool test(T usage) const
     {
         if (in_range(usage))
@@ -95,7 +95,6 @@ class report_bitset_range
             numeric_type num = static_cast<numeric_type>(usage) - static_cast<numeric_type>(min());
             return detail::test_bit(bits_, num);
         }
-        assert(false);
         return false;
     }
     constexpr report_bitset_range() = default;
@@ -205,12 +204,12 @@ class report_bitset
     {
         set<USAGE>(!test<USAGE>());
     }
+    /// @return true if the usage is part of the set and set, false otherwise
     template <UsageType T>
     [[nodiscard]] constexpr bool test(T usage) const
     {
         std::size_t index = index_of(usage);
-        assert(index < size());
-        return test_bit(index);
+        return (index < size()) and test_bit(index);
     }
     template <auto USAGE>
     [[nodiscard]] constexpr bool test() const
