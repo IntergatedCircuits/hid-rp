@@ -179,4 +179,26 @@ SUITE(keyboard_)
         CHECK(hid::rdf::get_application_usage_id(hid::rdf::descriptor_view(desc5)) ==
               consumer::KEYBOARD_BACKLIGHT);
     };
+
+    TEST_CASE("key state")
+    {
+        keys_input_report<0, 2> report;
+        CHECK(report.set_key_state(keyboard_keypad::KEYBOARD_A, true));
+        // pressing a held key again doesn't store it twice
+        CHECK(report.set_key_state(keyboard_keypad::KEYBOARD_A, true));
+        CHECK(report.set_key_state(keyboard_keypad::KEYBOARD_B, true));
+        CHECK(report.set_key_state(keyboard_keypad::KEYBOARD_B, false));
+        CHECK(report.scancodes.test(keyboard_keypad::KEYBOARD_A));
+
+        // releasing a key that isn't held changes nothing
+        CHECK(not report.set_key_state(keyboard_keypad::KEYBOARD_C, false));
+        CHECK(report.scancodes.test(keyboard_keypad::KEYBOARD_A));
+
+        // the third key triggers the rollover error, a release clears it
+        CHECK(report.set_key_state(keyboard_keypad::KEYBOARD_B, true));
+        CHECK(not report.set_key_state(keyboard_keypad::KEYBOARD_C, true));
+        CHECK(report.in_rollover());
+        CHECK(not report.set_key_state(keyboard_keypad::KEYBOARD_C, false));
+        CHECK(not report.in_rollover());
+    };
 };

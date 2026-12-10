@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <array>
 #include "hid/page/consumer.hpp"
 #include "hid/page/generic_desktop.hpp"
 #include "hid/page/keyboard_keypad.hpp"
@@ -41,6 +42,14 @@ struct keys_input_report : hid::report::base<hid::report::type::INPUT, REPORT_ID
         // clang-format on
     }
 
+    /// @brief  Updates the report with a key's new state.
+    /// @param  key: the key that was pressed or released
+    /// @param  pressed: the key's new state
+    /// @return true if the report holds the key's new state, false if the report entered or left
+    ///         the rollover error state, or the released key wasn't in the report
+    /// @note   The report itself can't remember more keys than ROLLOVER_LIMIT: after a rollover
+    ///         error, releasing any key clears the error, and keys that are still held are only
+    ///         reported again when they're pressed again.
     constexpr bool set_key_state(page::keyboard_keypad key, bool pressed)
     {
         using namespace hid::page;
@@ -58,12 +67,19 @@ struct keys_input_report : hid::report::base<hid::report::type::INPUT, REPORT_ID
             // scancodes buffer full, need to raise rollover error
             scancodes.fill(keyboard_keypad::ERROR_ROLLOVER);
         }
-        else
+        else if (in_rollover())
         {
             // clear rollover error when a key is released
             scancodes.reset();
         }
+        // else: a key that isn't in the report was released, nothing to do
         return false;
+    }
+
+    /// @return true if the report is in the rollover error state
+    [[nodiscard]] constexpr bool in_rollover() const
+    {
+        return scancodes.test(page::keyboard_keypad::ERROR_ROLLOVER);
     }
 
     [[nodiscard]] static constexpr boot::mode boot_mode()
