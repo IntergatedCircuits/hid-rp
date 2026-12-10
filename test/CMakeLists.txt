@@ -57,6 +57,11 @@ endfunction()
 
 hid_rp_add_compile_fail_test(report_bitset_duplicate_usage)
 hid_rp_add_compile_fail_test(report_bitset_usage_not_in_set)
+hid_rp_add_compile_fail_test(descriptor_check_without_exceptions)
+target_compile_definitions(descriptor_check_without_exceptions PRIVATE NDEBUG)
+target_compile_options(descriptor_check_without_exceptions PRIVATE
+    $<IF:$<CXX_COMPILER_ID:MSVC>,/EHs-c-,-fno-exceptions>
+)
 
 # https://gcc.gnu.org/onlinedocs/gcc/Warning-Options.html
 # https://embeddedartistry.com/blog/2023/09/20/leveraging-your-toolchain-to-improve-security/

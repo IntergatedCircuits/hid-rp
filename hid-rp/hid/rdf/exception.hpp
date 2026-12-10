@@ -2,27 +2,60 @@
 #pragma once
 
 #include <cassert>
+#include <utility>
 #include "hid/rdf/constants.hpp"
+#include <type_traits>
 
-#ifndef HID_RP_ASSERT
+/// @brief Runtime reaction to a failed check, used outside of constant evaluation only.
+///        Throws the exception when exceptions are enabled, otherwise falls back to assert().
+#ifndef HID_RP_RUNTIME_FAILURE
 #if defined(__EXCEPTIONS) or defined(_CPPUNWIND)
-#define HID_RP_ASSERT(CONDITION, EXCEPTION, ...)                                                   \
-    {                                                                                              \
-        if (!(CONDITION))                                                                          \
-        {                                                                                          \
-            using namespace hid::rdf;                                                              \
-            throw(EXCEPTION(__VA_ARGS__));                                                         \
-        }                                                                                          \
-    }
-#elif NDEBUG
-#define HID_RP_ASSERT(CONDITION, EXCEPTION, ...) (void)sizeof(CONDITION)
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) throw(EXCEPTION(__VA_ARGS__))
+#elif defined(NDEBUG)
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) static_cast<void>(0)
 #else
-#define HID_RP_ASSERT(CONDITION, EXCEPTION, ...) assert(CONDITION)
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) assert(false && "HID report protocol check failed")
 #endif
+#endif
+
+/// @brief Checks a condition, and reports the failure with the given exception type
+///        (a type in the hid::rdf namespace, its constructor arguments may follow).
+///        During constant evaluation a failure is always a compile error (independently of
+///        exception support, NDEBUG or the platform's assert() implementation), and the
+///        diagnostic names the exception type. At runtime the failure is handled by
+///        @ref HID_RP_RUNTIME_FAILURE.
+#ifndef HID_RP_ASSERT
+#define HID_RP_ASSERT(CONDITION, EXCEPTION, ...)                                                   \
+    ((CONDITION) ? static_cast<void>(0)                                                            \
+                 : ::hid::rdf::check_failed<::hid::rdf::EXCEPTION>(__VA_ARGS__))
 #endif
 
 namespace hid::rdf
 {
+/// @brief  Deliberately not constexpr: calling it during constant evaluation
+///         makes the evaluation fail, so a failed @ref HID_RP_ASSERT becomes a compile error.
+/// @tparam TException: the exception type describing the error, shown in the diagnostic
+template <typename TException>
+inline void constant_evaluation_failed()
+{}
+
+/// @brief  Handles a failed @ref HID_RP_ASSERT check.
+/// @tparam TException: the exception type describing the error
+/// @param  args: the exception's constructor arguments
+template <typename TException, typename... TArgs>
+constexpr void check_failed([[maybe_unused]] TArgs&&... args)
+{
+    if (std::is_constant_evaluated())
+    {
+        constant_evaluation_failed<TException>();
+    }
+    else
+    {
+        // NOLINTNEXTLINE(hicpp-exception-baseclass,bugprone-std-exception-baseclass)
+        HID_RP_RUNTIME_FAILURE(TException, std::forward<TArgs>(args)...);
+    }
+}
+
 /// @brief This is the base class for all exceptions in this library.
 /// It doesn't subclass std::exception as it doesn't have a constexpr constructor.
 class exception
