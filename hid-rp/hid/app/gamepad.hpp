@@ -85,14 +85,15 @@ template <std::int32_t TRIGGER_MIN, std::int32_t TRIGGER_MAX>
     return descriptor(
         usage_page<generic_desktop>(),
         usage(generic_desktop::HAT_SWITCH),
+        // the hat switch's unit and physical range don't apply to the following fields
+        push_globals(),
         logical_limits<1, 1>(1, 8),
         physical_limits<1, 2>(0, 315),
         unit::degree(),
         report_size(4),
         report_count(1),
         input::absolute_variable(input::flags::NULL_STATE),
-        physical_max<1>(0),
-        unit::none(),
+        pop_globals(),
         input::byte_padding<4>()
     );
     // clang-format on
