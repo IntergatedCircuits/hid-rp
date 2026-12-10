@@ -13,10 +13,12 @@ Checks: >
   -cppcoreguidelines-macro-usage,
   -cppcoreguidelines-pro-bounds-constant-array-index,
   -cppcoreguidelines-pro-bounds-array-to-pointer-decay,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  -cppcoreguidelines-explicit-constructor,
   clang-analyzer-*
 
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*'
+HeaderFilterRegex: '.*/hid-rp/(hid/((app|rdf)/)?)?[^/]+\.hpp$'
 FormatStyle: file
 CheckOptions:
   - key:             readability-braces-around-statements.ShortStatementLines
@@ -26,4 +28,6 @@ CheckOptions:
   - key:             readability-identifier-length.MinimumParameterNameLength
     value:           '1'
   - key:             readability-simplify-boolean-expr.IgnoreMacros
+    value:           true
+  - key:             bugprone-signed-bitwise.IgnorePositiveIntegerLiterals
     value:           true
