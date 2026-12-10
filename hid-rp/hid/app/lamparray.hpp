@@ -53,20 +53,20 @@ enum struct update_flags : std::uint8_t
                      // as a single update to Lamp state.
 };
 
-inline purposes operator|(purposes a, purposes b)
+constexpr purposes operator|(purposes a, purposes b)
 {
-    return static_cast<purposes>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
+    return static_cast<purposes>(static_cast<unsigned>(a) | static_cast<unsigned>(b));
 }
-inline purposes& operator|=(purposes& a, purposes b)
+constexpr purposes& operator|=(purposes& a, purposes b)
 {
     a = a | b;
     return a;
 }
-inline purposes operator&(purposes a, purposes b)
+constexpr purposes operator&(purposes a, purposes b)
 {
-    return static_cast<purposes>(static_cast<std::uint8_t>(a) & static_cast<std::uint8_t>(b));
+    return static_cast<purposes>(static_cast<unsigned>(a) & static_cast<unsigned>(b));
 }
-inline purposes& operator&=(purposes& a, purposes b)
+constexpr purposes& operator&=(purposes& a, purposes b)
 {
     a = a & b;
     return a;

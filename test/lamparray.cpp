@@ -43,4 +43,19 @@ SUITE(lamparray_)
                   hid::rdf::descriptor_view::from_descriptor<desc>()) ==
               hid::page::lighting_and_illumination::LAMP_ARRAY);
     };
+
+    TEST_CASE("lamp purposes")
+    {
+        using hid::app::lamparray::purposes;
+        constexpr auto combined = []
+        {
+            auto p = purposes::CONTROL | purposes::STATUS;
+            p |= purposes::ACCENT;
+            p &= purposes::CONTROL | purposes::ACCENT;
+            return p;
+        }();
+        static_assert(combined == (purposes::CONTROL | purposes::ACCENT));
+        static_assert((combined & purposes::STATUS) == purposes::NONE);
+        CHECK(static_cast<unsigned>(combined) == 3U);
+    };
 };
