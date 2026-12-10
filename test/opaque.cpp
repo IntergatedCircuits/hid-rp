@@ -55,5 +55,29 @@ SUITE(opaque_)
         CHECK(hid::rdf::get_application_usage_id(hid::rdf::descriptor_view(desc0)) ==
               hid::page::custom_page::APPLICATION);
     };
+
+    TEST_CASE("highest report ID")
+    {
+        using namespace hid::rdf;
+        using namespace hid::page;
+        using max_id_report = hid::app::opaque::report<8, hid::report::type::FEATURE, 255>;
+        // clang-format off
+    static constexpr auto desc = descriptor(
+        usage_extended(custom_page::APPLICATION),
+        collection::application(
+            hid::app::opaque::report_descriptor<max_id_report>(custom_page::IN_DATA)
+        )
+    );
+        // clang-format on
+        constexpr auto rp = hid::report_protocol(desc);
+        static_assert(rp.feature_report_count == 1);
+        static_assert(rp.max_feature_size == sizeof(max_id_report));
+        static_assert(rp.uses_report_ids());
+
+        constexpr auto table = hid::make_report_properties_table<desc>();
+        static_assert(table.size() == 1);
+        static_assert(table[0].selector == max_id_report::selector());
+        CHECK(table[0].size == sizeof(max_id_report));
+    };
 };
 

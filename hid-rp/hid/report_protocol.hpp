@@ -377,12 +377,12 @@ struct report_protocol_properties
         {
             return bit_sizes_by_type(rt)[id];
         }
-        [[nodiscard]] constexpr std::array<size_type, report::id::max()>&
+        [[nodiscard]] constexpr std::array<size_type, report::id::max() + 1>&
         bit_sizes_by_type(report::type rt)
         {
             return report_bit_sizes_[static_cast<report::id::type>(rt) - 1];
         }
-        [[nodiscard]] constexpr const std::array<size_type, report::id::max()>&
+        [[nodiscard]] constexpr const std::array<size_type, report::id::max() + 1>&
         bit_sizes_by_type(report::type rt) const
         {
             return report_bit_sizes_[static_cast<report::id::type>(rt) - 1];
@@ -397,20 +397,20 @@ struct report_protocol_properties
         {
             return tlc_indexes_by_type(rt)[id];
         }
-        [[nodiscard]] constexpr std::array<unsigned, report::id::max()>&
+        [[nodiscard]] constexpr std::array<unsigned, report::id::max() + 1>&
         tlc_indexes_by_type(report::type rt)
         {
             return report_tlc_indexes_[static_cast<report::id::type>(rt) - 1];
         }
-        [[nodiscard]] constexpr const std::array<unsigned, report::id::max()>&
+        [[nodiscard]] constexpr const std::array<unsigned, report::id::max() + 1>&
         tlc_indexes_by_type(report::type rt) const
         {
             return report_tlc_indexes_[static_cast<report::id::type>(rt) - 1];
         }
         // NOLINTEND(cppcoreguidelines-pro-bounds-constant-array-index)
 
-        std::array<std::array<size_type, report::id::max()>, 3> report_bit_sizes_{};
-        std::array<std::array<unsigned, report::id::max()>, 3> report_tlc_indexes_{};
+        std::array<std::array<size_type, report::id::max() + 1>, 3> report_bit_sizes_{};
+        std::array<std::array<unsigned, report::id::max() + 1>, 3> report_tlc_indexes_{};
     };
 
     consteval explicit report_protocol_properties(const parser<>& parsed)
