@@ -95,6 +95,13 @@ struct ex_report_invalid_size : public exception
     {}
 };
 
+struct ex_item_value_overflow : public exception
+{
+    constexpr ex_item_value_overflow()
+        : exception("item value doesn't fit in the item's data size")
+    {}
+};
+
 /// @brief This class is trying to follow the conventions established by this document:
 /// https://usb.org/sites/default/files/hidpar.pdf
 class parser_exception : public exception

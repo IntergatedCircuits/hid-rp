@@ -17,11 +17,13 @@ template <typename TReport, typename TUsage>
 {
     using namespace hid::rdf;
 
+    constexpr std::size_t PAYLOAD_SIZE = sizeof(TReport) - ((TReport::ID > 0) ? 1 : 0);
+
     // clang-format off
     return descriptor(
         conditional_report_id<TReport::ID>(),
         report_size(8),
-        report_count(sizeof(TReport) - ((TReport::ID > 0) ? 1 : 0)),
+        report_count<byte_width(PAYLOAD_SIZE)>(PAYLOAD_SIZE),
         logical_limits<1, 1>(0, 0xff),
         usage_extended(use),
         main::data_field<TReport::type()>::buffered_variable()

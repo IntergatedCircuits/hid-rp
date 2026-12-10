@@ -253,12 +253,12 @@ struct lamp_multi_update_report : public hid::report::base<hid::report::type::FE
                 usage(lighting::LAMP_ID),
                 logical_limits<1, LAMP_ID_SIZE * 2>(0, std::numeric_limits<sized_unsigned_t<LAMP_ID_SIZE>>::max()),
                 report_size(LAMP_ID_SIZE * 8),
-                report_count(MAX_LAMP_COUNT),
+                report_count<byte_width(MAX_LAMP_COUNT)>(MAX_LAMP_COUNT),
                 feature::absolute_variable(),
                 rgbi_usages.repeat<MAX_LAMP_COUNT>(),
                 logical_limits<1, 2>(0, std::numeric_limits<std::uint8_t>::max()),
                 report_size(8),
-                report_count(MAX_LAMP_COUNT * 4),
+                report_count<byte_width(MAX_LAMP_COUNT * 4)>(MAX_LAMP_COUNT * 4),
                 feature::absolute_variable()
             )
         );

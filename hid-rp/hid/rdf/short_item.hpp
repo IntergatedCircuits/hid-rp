@@ -2,10 +2,53 @@
 #pragma once
 
 #include <bit>
+#include <cstdint>
+#include <utility>
 #include "hid/rdf/item.hpp"
+#include <type_traits>
 
 namespace hid::rdf
 {
+/// @brief  Checks whether a value can be stored in an item's data field without truncation.
+///         Negative values must fit the signed range of the data size,
+///         non-negative values the unsigned range.
+/// @tparam DATA_SIZE: the item's data size in bytes
+/// @param  val: the value to store (integral, enumeration, or a type convertible to uint32_t)
+/// @return true if the value fits, false if it would be truncated
+template <std::size_t DATA_SIZE, typename T>
+constexpr bool item_value_fits(T val)
+{
+    static_assert(DATA_SIZE <= 4, "short items carry at most 4 bytes of data");
+    if constexpr (std::is_enum_v<T>)
+    {
+        return item_value_fits<DATA_SIZE>(static_cast<std::underlying_type_t<T>>(val));
+    }
+    else if constexpr (std::is_integral_v<T>)
+    {
+        if constexpr (DATA_SIZE == 0)
+        {
+            return val == 0;
+        }
+        else
+        {
+            constexpr std::size_t BITS = 8 * DATA_SIZE;
+            if constexpr (std::is_signed_v<T>)
+            {
+                if (val < 0)
+                {
+                    constexpr auto MIN = -static_cast<std::int64_t>(std::uint64_t{1} << (BITS - 1));
+                    return static_cast<std::int64_t>(val) >= MIN;
+                }
+            }
+            constexpr auto MAX = (std::uint64_t{1} << BITS) - 1;
+            return static_cast<std::uint64_t>(val) <= MAX;
+        }
+    }
+    else
+    {
+        return item_value_fits<DATA_SIZE>(static_cast<std::uint32_t>(val));
+    }
+}
 
 /// @brief A byte array that concatenates with another using the comma operator.
 template <std::size_t SIZE>
@@ -65,6 +108,7 @@ class short_item : public array<1 + DATA_SIZE>
     constexpr short_item(TTag tag, TData val)
         : short_item(tag)
     {
+        HID_RP_ASSERT(item_value_fits<DATA_SIZE>(val), ex_item_value_overflow);
         // NOLINTNEXTLINE(bugprone-signed-char-misuse)
         auto value = static_cast<std::uint32_t>(val);
         for (byte_type i = 0; i < DATA_SIZE; ++i)

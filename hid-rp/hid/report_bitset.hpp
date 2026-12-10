@@ -40,7 +40,7 @@ class report_bitset_range
         // clang-format off
         return rdf::descriptor(
             report_size(1),
-            report_count(size()),
+            report_count<byte_width(size())>(size()),
             logical_limits<1, 1>(0, 1),
             usage_limits(min(), max()),
             main::data_field<TYPE>::absolute_variable(),
@@ -119,7 +119,7 @@ class report_bitset
         // clang-format off
         return rdf::descriptor(
             report_size(1),
-            report_count(size()),
+            report_count<byte_width(size())>(size()),
             logical_limits<1, 1>(0, 1),
             usage(Keys)...,
             main::data_field<TYPE>::absolute_variable(),
@@ -137,7 +137,7 @@ class report_bitset
         // clang-format off
         return hid::rdf::descriptor(
             report_size(1),
-            report_count(size()),
+            report_count<byte_width(size())>(size()),
             logical_limits<1, 1>(0, 1),
             usage_extended(Keys)...,
             main::data_field<TYPE>::absolute_variable(),

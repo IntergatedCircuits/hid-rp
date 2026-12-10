@@ -244,7 +244,7 @@ struct presets_report : hid::report::base<hid::report::type::FEATURE, REPORT_ID>
             unit::nit(),
             logical_limits<1, 2>(0, std::numeric_limits<std::uint8_t>::max()),
             report_size(8),
-            report_count(SIZE),
+            report_count<byte_width(SIZE)>(SIZE),
             usage(consumer::KEYBOARD_BACKLIGHT_LEVEL_SUGGESTION),
             feature::absolute_constant()
         );

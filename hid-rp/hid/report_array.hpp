@@ -28,7 +28,7 @@ class report_array
         return rdf::descriptor(
             // clang-format off
             report_size(sizeof(T) * 8),
-            report_count(SIZE),
+            report_count<byte_width(SIZE)>(SIZE),
             logical_limits<1, sizeof(T)>(0, max_usage),
             usage_limits(nullusage, max_usage),
             main::data_field<TYPE>::array()

@@ -57,6 +57,7 @@ endfunction()
 
 hid_rp_add_compile_fail_test(report_bitset_duplicate_usage)
 hid_rp_add_compile_fail_test(report_bitset_usage_not_in_set)
+hid_rp_add_compile_fail_test(item_value_overflow)
 hid_rp_add_compile_fail_test(descriptor_check_without_exceptions)
 target_compile_definitions(descriptor_check_without_exceptions PRIVATE NDEBUG)
 target_compile_options(descriptor_check_without_exceptions PRIVATE
