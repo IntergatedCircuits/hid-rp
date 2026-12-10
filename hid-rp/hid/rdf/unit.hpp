@@ -145,7 +145,7 @@ class [[nodiscard]] base : public array<1 + byte_width(CODE_) + sizeof(exponent)
     /// @brief Create items defining an exact unit.
     /// @param relative_exponent: relative ten's exponent to be used for the variable field
     [[nodiscard]] constexpr base(std::int8_t relative_exponent = 0)
-        : base_t((unit_item(), exponent_item(BASE_EXPONENT + relative_exponent)))
+        : base_t((unit_item(), exponent_item(relative_exponent)))
     {}
 };
 
@@ -153,6 +153,8 @@ using none = base<code::NONE>;
 using centimeter = base<code::CENTIMETER, 0>;
 using meter = base<code::CENTIMETER>;
 static_assert(meter::BASE_EXPONENT == 2);
+static_assert(meter().at(3) == 2); // the unit exponent item's data
+static_assert(meter(-3).at(3) == 0xf);
 using radian = base<code::RADIAN>;
 using degree = base<code::DEGREE>;
 using gram = base<code::GRAM, 0>;
