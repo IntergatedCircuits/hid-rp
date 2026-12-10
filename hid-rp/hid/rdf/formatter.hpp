@@ -456,11 +456,12 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
 #endif
                         break;
                     case tag::DELIMITER:
-                        if (value_unsigned == 0)
+                        // HID 1.11 6.2.2.8: 1 opens a set, 0 closes it
+                        if (value_unsigned == 1)
                         {
                             format_to(ctx_.out(), "Delimiter(Open)\n");
                         }
-                        else if (value_unsigned == 1)
+                        else if (value_unsigned == 0)
                         {
                             format_to(ctx_.out(), "Delimiter(Close)\n");
                         }

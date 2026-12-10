@@ -385,7 +385,7 @@ struct ex_usage_limits_page_mismatch : public parser_exception
 struct ex_delimiter_invalid : public parser_exception
 {
     constexpr ex_delimiter_invalid()
-        : parser_exception("delimiter must be open(0) or close(1)", local::tag::DELIMITER, 0)
+        : parser_exception("delimiter must be open(1) or close(0)", local::tag::DELIMITER, 0)
     {}
 };
 
