@@ -12,7 +12,7 @@ enum class item_type : byte_type
     MAIN = 0,
     GLOBAL = 1,
     LOCAL = 2,
-    RESERVED = 3
+    RESERVED = 3,
 };
 
 namespace main
@@ -41,26 +41,26 @@ enum class collection_type : byte_type
 
 namespace data_field_flag
 {
-constexpr std::uint16_t DATA = 0;
-constexpr std::uint16_t CONSTANT = 0x01;
+constexpr std::uint32_t DATA = 0;
+constexpr std::uint32_t CONSTANT = 0x01;
 
-constexpr std::uint16_t ARRAY = 0;
-constexpr std::uint16_t VARIABLE = 0x02;
+constexpr std::uint32_t ARRAY = 0;
+constexpr std::uint32_t VARIABLE = 0x02;
 
-constexpr std::uint16_t ABSOLUTE = 0;
-constexpr std::uint16_t RELATIVE = 0x04;
+constexpr std::uint32_t ABSOLUTE = 0;
+constexpr std::uint32_t RELATIVE = 0x04;
 
-constexpr std::uint16_t WRAP = 0x08;
+constexpr std::uint32_t WRAP = 0x08;
 
-constexpr std::uint16_t NONLINEAR = 0x10;
+constexpr std::uint32_t NONLINEAR = 0x10;
 
-constexpr std::uint16_t NO_PREFERRED = 0x20;
+constexpr std::uint32_t NO_PREFERRED = 0x20;
 
-constexpr std::uint16_t NULL_STATE = 0x40;
+constexpr std::uint32_t NULL_STATE = 0x40;
 
-constexpr std::uint16_t VOLATILE = 0x80;
+constexpr std::uint32_t VOLATILE = 0x80;
 
-constexpr std::uint16_t BUFFERED_BYTES = 0x100;
+constexpr std::uint32_t BUFFERED_BYTES = 0x100;
 }; // namespace data_field_flag
 
 constexpr static report::type tag_to_report_type(tag t)
@@ -82,19 +82,17 @@ constexpr static report::type tag_to_report_type(tag t)
 template <hid::report::type TYPE_>
 constexpr static main::tag report_type_to_tag()
 {
-    static_assert((std::integral_constant < bool, TYPE_ == report::type::INPUT > ::value) or
-                  (std::integral_constant < bool, TYPE_ == report::type::OUTPUT > ::value) or
-                  (std::integral_constant < bool, TYPE_ == report::type::FEATURE > ::value));
-    if (std::integral_constant < bool, TYPE_ == report::type::INPUT > ::value)
+    if constexpr (TYPE_ == report::type::INPUT)
     {
         return main::tag::INPUT;
     }
-    if (std::integral_constant < bool, TYPE_ == report::type::OUTPUT > ::value)
+    else if constexpr (TYPE_ == report::type::OUTPUT)
     {
         return main::tag::OUTPUT;
     }
-    // if (std::integral_constant<bool, TYPE_ == report::type::FEATURE>::value)
+    else
     {
+        static_assert(TYPE_ == report::type::FEATURE);
         return main::tag::FEATURE;
     }
 }
@@ -127,7 +125,8 @@ enum class unit_system : byte_type
     ENGLISH_ROTATION = 4,
 };
 
-enum unit_nibble_index : byte_type
+// used as an integer index, hence unscoped
+enum unit_nibble_index : byte_type // NOLINT(cppcoreguidelines-use-enum-class)
 {
     SYSTEM = 0,
     LENGTH = 1,
@@ -159,35 +158,35 @@ enum class tag : byte_type
 /// @brief A single tag type that encodes the item type information as well.
 enum class tag : byte_type
 {
-    INPUT = 0x8 << 2,
-    OUTPUT = 0x9 << 2,
-    FEATURE = 0xb << 2,
-    COLLECTION = 0xa << 2,
-    END_COLLECTION = 0xc << 2,
+    INPUT = 0x8U << 2U,
+    OUTPUT = 0x9U << 2U,
+    FEATURE = 0xbU << 2U,
+    COLLECTION = 0xaU << 2U,
+    END_COLLECTION = 0xcU << 2U,
 
-    USAGE_PAGE = 0x0 << 2 | 1,
-    LOGICAL_MINIMUM = 0x1 << 2 | 1,
-    LOGICAL_MAXIMUM = 0x2 << 2 | 1,
-    PHYSICAL_MINIMUM = 0x3 << 2 | 1,
-    PHYSICAL_MAXIMUM = 0x4 << 2 | 1,
-    UNIT_EXPONENT = 0x5 << 2 | 1,
-    UNIT = 0x6 << 2 | 1,
-    REPORT_SIZE = 0x7 << 2 | 1,
-    REPORT_ID = 0x8 << 2 | 1,
-    REPORT_COUNT = 0x9 << 2 | 1,
-    PUSH = 0xa << 2 | 1,
-    POP = 0xb << 2 | 1,
+    USAGE_PAGE = 0x0U << 2U | 1U,
+    LOGICAL_MINIMUM = 0x1U << 2U | 1U,
+    LOGICAL_MAXIMUM = 0x2U << 2U | 1U,
+    PHYSICAL_MINIMUM = 0x3U << 2U | 1U,
+    PHYSICAL_MAXIMUM = 0x4U << 2U | 1U,
+    UNIT_EXPONENT = 0x5U << 2U | 1U,
+    UNIT = 0x6U << 2U | 1U,
+    REPORT_SIZE = 0x7U << 2U | 1U,
+    REPORT_ID = 0x8U << 2U | 1U,
+    REPORT_COUNT = 0x9U << 2U | 1U,
+    PUSH = 0xaU << 2U | 1U,
+    POP = 0xbU << 2U | 1U,
 
-    USAGE = 0x0 << 2 | 2,
-    USAGE_MINIMUM = 0x1 << 2 | 2,
-    USAGE_MAXIMUM = 0x2 << 2 | 2,
-    DESIGNATOR_INDEX = 0x3 << 2 | 2,
-    DESIGNATOR_MINIMUM = 0x4 << 2 | 2,
-    DESIGNATOR_MAXIMUM = 0x5 << 2 | 2,
-    STRING_INDEX = 0x7 << 2 | 2,
-    STRING_MINIMUM = 0x8 << 2 | 2,
-    STRING_MAXIMUM = 0x9 << 2 | 2,
-    DELIMITER = 0xa << 2 | 2,
+    USAGE = 0x0U << 2U | 2U,
+    USAGE_MINIMUM = 0x1U << 2U | 2U,
+    USAGE_MAXIMUM = 0x2U << 2U | 2U,
+    DESIGNATOR_INDEX = 0x3U << 2U | 2U,
+    DESIGNATOR_MINIMUM = 0x4U << 2U | 2U,
+    DESIGNATOR_MAXIMUM = 0x5U << 2U | 2U,
+    STRING_INDEX = 0x7U << 2U | 2U,
+    STRING_MINIMUM = 0x8U << 2U | 2U,
+    STRING_MAXIMUM = 0x9U << 2U | 2U,
+    DELIMITER = 0xaU << 2U | 2U,
 };
 
 /// @brief  Matches the tag type information to type code.

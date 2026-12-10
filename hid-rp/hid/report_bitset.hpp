@@ -11,6 +11,28 @@
 
 namespace hid
 {
+namespace detail
+{
+template <std::size_t N>
+constexpr void set_bit(std::array<std::uint8_t, N>& bits, std::size_t index, bool value)
+{
+    const auto mask = 1U << (index % 8U);
+    if (value)
+    {
+        bits[index / 8] = static_cast<std::uint8_t>(bits[index / 8] | mask);
+    }
+    else
+    {
+        bits[index / 8] = static_cast<std::uint8_t>(bits[index / 8] & ~mask);
+    }
+}
+
+template <std::size_t N>
+[[nodiscard]] constexpr bool test_bit(const std::array<std::uint8_t, N>& bits, std::size_t index)
+{
+    return (bits[index / 8] & (1U << (index % 8U))) != 0;
+}
+} // namespace detail
 
 /// @brief  This class stores a range of usages in a bitset, as a report field.
 /// @tparam MIN the minimum usage to be stored on a bit
@@ -58,14 +80,7 @@ class report_bitset_range
         if (in_range(usage))
         {
             numeric_type num = static_cast<numeric_type>(usage) - static_cast<numeric_type>(min());
-            if (value)
-            {
-                bits_[num / 8] |= 1 << (num % 8);
-            }
-            else
-            {
-                bits_[num / 8] &= ~(1 << (num % 8));
-            }
+            detail::set_bit(bits_, num, value);
             return true;
         }
         return false;
@@ -78,7 +93,7 @@ class report_bitset_range
         if (in_range(usage))
         {
             numeric_type num = static_cast<numeric_type>(usage) - static_cast<numeric_type>(min());
-            return bits_[num / 8] & (1 << (num % 8));
+            return detail::test_bit(bits_, num);
         }
         assert(false);
         return false;
@@ -112,6 +127,7 @@ class report_bitset
 
     template <report::type TYPE>
     [[nodiscard]] static constexpr auto descriptor()
+        // NOLINTNEXTLINE(readability-redundant-parentheses): a call must be parenthesized
         requires(is_same_usage_page())
     {
         using namespace hid::page;
@@ -248,20 +264,10 @@ class report_bitset
     }
     static_assert(not has_duplicates(), "report_bitset: duplicate usage in the value list");
 
-    constexpr void set_bit(std::size_t index, bool value)
-    {
-        if (value)
-        {
-            bits_[index / 8] |= 1 << (index % 8);
-        }
-        else
-        {
-            bits_[index / 8] &= ~(1 << (index % 8));
-        }
-    }
+    constexpr void set_bit(std::size_t index, bool value) { detail::set_bit(bits_, index, value); }
     [[nodiscard]] constexpr bool test_bit(std::size_t index) const
     {
-        return bits_[index / 8] & (1 << (index % 8));
+        return detail::test_bit(bits_, index);
     }
 
     std::array<std::uint8_t, (size() + 7) / 8> bits_{};

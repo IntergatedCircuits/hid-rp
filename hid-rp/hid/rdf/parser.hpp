@@ -66,7 +66,7 @@ class global_item_store
 /// @brief Base class for parsing HID report descriptors. It manages the global state,
 /// while subclasses must interpret the the items section at each main item, see
 /// @ref parse_collection_begin, @ref parse_collection_end, and @ref parse_report_data_field.
-template <typename TIterator, typename TItem = typename TIterator::value_type>
+template <typename TIterator, typename TItem = TIterator::value_type>
 class parser
 {
   public:
@@ -167,15 +167,12 @@ class parser
         {
             return usage_t(usage_item.value_unsigned());
         }
-        else
-        {
-            const auto* page = global_state.get_item(global::tag::USAGE_PAGE);
-            HID_RP_ASSERT(page != nullptr, ex_usage_page_missing);
-            auto page_id = page->value_unsigned();
-            HID_RP_ASSERT(page_id > 0, ex_usage_page_zero);
-            HID_RP_ASSERT(page_id <= std::numeric_limits<page_id_t>::max(), ex_usage_page_oor);
-            return usage_t(page_id, usage_item.value_unsigned());
-        }
+        const auto* page = global_state.get_item(global::tag::USAGE_PAGE);
+        HID_RP_ASSERT(page != nullptr, ex_usage_page_missing);
+        auto page_id = page->value_unsigned();
+        HID_RP_ASSERT(page_id > 0, ex_usage_page_zero);
+        HID_RP_ASSERT(page_id <= std::numeric_limits<page_id_t>::max(), ex_usage_page_oor);
+        return usage_t(page_id, usage_item.value_unsigned());
     }
 
     /// @brief Verifies the correctness of the delimiters in a section.

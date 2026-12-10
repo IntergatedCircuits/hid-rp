@@ -13,7 +13,7 @@ class alignas(1) item_header
   public:
     [[nodiscard]] constexpr item_type type() const
     {
-        return static_cast<item_type>((prefix_ >> 2) & 0x3);
+        return static_cast<item_type>((static_cast<unsigned>(prefix_) >> 2U) & 0x3U);
     }
 
     /// @note   Long item format is specified, but their use isn't.
@@ -41,7 +41,7 @@ class alignas(1) item_header
     [[nodiscard]] constexpr tag unified_tag() const
     {
         HID_RP_ASSERT(is_short(), ex_item_invalid_tag_type);
-        return static_cast<tag>(prefix_ >> 2);
+        return static_cast<tag>(static_cast<unsigned>(prefix_) >> 2U);
     }
     template <typename TTag>
     [[nodiscard]] constexpr bool has_tag(TTag tag) const
@@ -75,25 +75,20 @@ class alignas(1) item_header
                                                                  const byte_type* ptr)
     {
         std::uint32_t uval = get_unsigned_value(header, ptr);
-        auto value = static_cast<std::int32_t>(uval);
         const auto size = header->short_data_size();
         if ((size > 0) and (size < 4))
         {
             // sign extend
-            auto shift = (8 * size) - 1;
-            auto check = uval >> shift;
-            if (check > 0)
+            const unsigned shift = (8U * size) - 1U;
+            if ((uval >> shift) > 0)
             {
-                value |= static_cast<std::int32_t>(0xffffffff << shift);
+                uval |= 0xffffffffU << shift;
             }
         }
-        return value;
+        return static_cast<std::int32_t>(uval);
     }
 
-    [[nodiscard]] constexpr static bool is_signed_value(std::int32_t sval)
-    {
-        return (sval & (1 << (8 * sizeof(sval) - 1))) != 0;
-    }
+    [[nodiscard]] constexpr static bool is_signed_value(std::int32_t sval) { return sval < 0; }
 
     [[nodiscard]] constexpr const char* tag_name() const
     {
@@ -168,12 +163,12 @@ class alignas(1) item_header
 
     [[nodiscard]] constexpr byte_type short_tag() const
     {
-        return static_cast<byte_type>(prefix_ >> 4);
+        return static_cast<byte_type>(static_cast<unsigned>(prefix_) >> 4U);
     }
 
     [[nodiscard]] constexpr byte_type short_data_size() const
     {
-        auto size = prefix_ & 3;
+        auto size = static_cast<byte_type>(prefix_ & 3U);
         if (size == 3)
         {
             size = 4;
@@ -230,10 +225,7 @@ class alignas(1) item : public item_header
         {
             return static_cast<TTag>(short_tag());
         }
-        else
-        {
-            return static_cast<TTag>(as_long().tag_);
-        }
+        return static_cast<TTag>(as_long().tag_);
     }
 
     [[nodiscard]] constexpr byte_type data_size() const
@@ -242,10 +234,7 @@ class alignas(1) item : public item_header
         {
             return short_data_size();
         }
-        else
-        {
-            return as_long().data_size_;
-        }
+        return as_long().data_size_;
     }
 
     [[nodiscard]] constexpr std::size_t size() const
@@ -254,10 +243,7 @@ class alignas(1) item : public item_header
         {
             return sizeof(item_header) + short_data_size();
         }
-        else
-        {
-            return sizeof(as_long()) + as_long().data_size_;
-        }
+        return sizeof(as_long()) + as_long().data_size_;
     }
 
     [[nodiscard]] constexpr bool has_data() const { return data_size() > 0; }

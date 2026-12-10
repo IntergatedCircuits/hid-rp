@@ -97,9 +97,11 @@ class short_item : public array<1 + DATA_SIZE>
   public:
     template <typename TTag>
     constexpr short_item(TTag tag)
-        : base_t({static_cast<byte_type>((static_cast<byte_type>(tag) << 4) |
-                                         (static_cast<byte_type>(match_type<TTag>()) << 2) |
-                                         ((DATA_SIZE == 4) ? 3 : (DATA_SIZE & 3)))})
+        : base_t({
+              static_cast<byte_type>((static_cast<unsigned>(tag) << 4U) |
+                                     (static_cast<unsigned>(match_type<TTag>()) << 2U) |
+                                     ((DATA_SIZE == 4) ? 3U : (DATA_SIZE & 3U))),
+          })
     {
         static_assert(match_type<TTag>() != item_type::RESERVED);
     }

@@ -77,9 +77,9 @@ struct report_protocol_properties
         : max_input_size(max_in_size),
           max_output_size(max_out_size),
           max_feature_size(max_feat_size),
-          input_report_count(bool(max_in_size) ? 1 : 0),
-          output_report_count(bool(max_out_size) ? 1 : 0),
-          feature_report_count(bool(max_feat_size) ? 1 : 0)
+          input_report_count((max_in_size != 0) ? 1 : 0),
+          output_report_count((max_out_size != 0) ? 1 : 0),
+          feature_report_count((max_feat_size != 0) ? 1 : 0)
     {}
 
     /// @brief Define the report protocol properties manually.
@@ -149,9 +149,9 @@ struct report_protocol_properties
             {
                 return bit_size(type, 0) / 8;
             }
-            auto& report_sizes = bit_sizes_by_type(type);
-            auto begin = report_sizes.begin();
-            size_type max_size = *std::max_element(++begin, report_sizes.end()) / 8;
+            // index 0 is for the fields without report ID
+            size_type max_size =
+                std::ranges::max(bit_sizes_by_type(type) | std::views::drop(1)) / 8;
             return (max_size > 0) ? sizeof(report::id) + max_size : 0;
         }
 
@@ -201,7 +201,8 @@ struct report_protocol_properties
                                       ex_report_invalid_size);
                         *table_it = report::properties{
                             .selector = report::selector(static_cast<report::type>(type + 1), id),
-                            .size = static_cast<std::uint16_t>(byte_size)};
+                            .size = static_cast<std::uint16_t>(byte_size),
+                        };
                         ++table_it;
                     }
                 }
@@ -337,12 +338,10 @@ struct report_protocol_properties
                 auto logical_limits = get_logical_limits_signed(global_state);
                 if (report_params.size < 32)
                 {
-                    HID_RP_ASSERT(logical_limits.min >=
-                                      -(1 << std::int32_t(report_params.size - 1)),
-                                  ex_logical_min_oob);
-                    HID_RP_ASSERT(logical_limits.max <=
-                                      (1 << std::int32_t(report_params.size /*- 1*/)),
-                                  ex_logical_max_oob);
+                    const auto field_range =
+                        static_cast<std::int64_t>(std::uint64_t{1} << report_params.size);
+                    HID_RP_ASSERT(logical_limits.min >= -(field_range / 2), ex_logical_min_oob);
+                    HID_RP_ASSERT(logical_limits.max <= field_range, ex_logical_max_oob);
                 }
                 else
                 {

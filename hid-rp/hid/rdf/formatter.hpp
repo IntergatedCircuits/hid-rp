@@ -43,7 +43,8 @@ struct std::formatter<hid::usage_t>
             }
         }
         // second the base usage is printed
-        auto value = usage.id() & ~info.ius_mask;
+        auto value = static_cast<hid::usage_id_t>(static_cast<unsigned>(usage.id()) &
+                                                  ~static_cast<unsigned>(info.ius_mask));
         if (const char* name = info.get_usage_name(value); name)
         {
             vformat_to(ctx.out(), name, make_format_args(value));
@@ -73,7 +74,9 @@ inline std::ostream& operator<<(std::ostream& os, const hid::usage_t& v)
 
 /// @brief  Formatter specialization for compile-time usage types.
 /// @tparam T: usage concept type
+/// (specializing std::formatter for program-defined types is allowed)
 template <hid::UsageType T>
+// NOLINTNEXTLINE(bugprone-std-namespace-modification)
 struct std::formatter<T> : std::formatter<hid::usage_t>
 {};
 
@@ -393,7 +396,7 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
                         break;
                     case tag::UNIT:
                         format_to(ctx_.out(), "{}({})\n", tag_name,
-                                  *((hid::rdf::unit::code*)&value_unsigned));
+                                  static_cast<hid::rdf::unit::code>(value_unsigned));
                         break;
                     case tag::UNIT_EXPONENT:
                         value_signed = unit::get_exponent(item);
@@ -468,7 +471,7 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
                         break;
                     default:
                         format_to(ctx_.out(), "Unknown({:#04x})\n",
-                                  std::bit_cast<uint8_t>((item_header)item));
+                                  std::bit_cast<uint8_t>(static_cast<const item_header&>(item)));
                         break;
                     }
                 }

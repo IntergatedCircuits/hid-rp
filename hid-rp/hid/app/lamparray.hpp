@@ -242,7 +242,7 @@ struct lamp_multi_update_report : public hid::report::base<hid::report::type::FE
             usage(lighting::LAMP_MULTI_UPDATE_REPORT),
             collection::logical(
                 usage(lighting::LAMP_COUNT),
-                logical_limits<1, byte_width(int(MAX_LAMP_COUNT))>(0, MAX_LAMP_COUNT),
+                logical_limits<1, byte_width(static_cast<std::int64_t>(MAX_LAMP_COUNT))>(0, MAX_LAMP_COUNT),
                 report_size(byte_width(MAX_LAMP_COUNT) * 8),
                 report_count(1),
                 feature::absolute_variable(),

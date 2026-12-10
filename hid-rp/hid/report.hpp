@@ -84,8 +84,8 @@ class selector
 
     constexpr operator std::uint16_t() const
     {
-        return static_cast<std::uint16_t>(storage_[0]) |
-               (static_cast<std::uint16_t>(storage_[1]) << 8);
+        return static_cast<std::uint16_t>(static_cast<unsigned>(storage_[0]) |
+                                          (static_cast<unsigned>(storage_[1]) << 8U));
     }
 
   private:
@@ -129,6 +129,7 @@ struct base : public std::conditional_t<REPORT_ID != 0, id_base, std::monostate>
     }
 
     constexpr base()
+        // NOLINTNEXTLINE(readability-redundant-parentheses): a call must be parenthesized
         requires(has_id())
         : base_t(REPORT_ID)
     {}

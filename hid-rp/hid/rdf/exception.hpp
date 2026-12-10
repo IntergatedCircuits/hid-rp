@@ -131,7 +131,9 @@ class parser_exception : public exception
     constexpr parser_exception(string_type name, code_type subcode, code_type tag,
                                code_type tag_type)
         : exception(name),
-          code_(ERROR_FLAG | ((subcode & 0xcf) << 8) | (tag << 4) | (tag_type << 2))
+          code_(static_cast<code_type>(
+              ERROR_FLAG | ((static_cast<unsigned>(subcode) & 0xcfU) << 8U) |
+              (static_cast<unsigned>(tag) << 4U) | (static_cast<unsigned>(tag_type) << 2U)))
     {}
 };
 

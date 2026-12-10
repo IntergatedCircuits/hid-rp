@@ -88,7 +88,7 @@ namespace main // internal use
 {
 /// @brief The data field flags are split and condensed to this subset that makes most sense,
 ///        and additional @ref field_flags that can be set independently when needed.
-enum field_type : std::uint16_t
+enum field_type : std::uint16_t // NOLINT(cppcoreguidelines-use-enum-class): bit flags
 {
     ARRAY = data_field_flag::ARRAY,
     BUFFERED_VARIABLE = data_field_flag::VARIABLE | data_field_flag::BUFFERED_BYTES,
@@ -102,7 +102,7 @@ enum field_type : std::uint16_t
 };
 
 /// @brief Additional flags that can be set for fields beyond the base type.
-enum field_flags : std::uint16_t // NOLINT(performance-enum-size)
+enum field_flags : std::uint16_t // NOLINT(performance-enum-size,cppcoreguidelines-use-enum-class)
 {
     NONE = 0,
     WRAP = data_field_flag::WRAP,

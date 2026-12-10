@@ -14,15 +14,21 @@ using system = global::unit_system;
                                                      int current_count = 0,
                                                      int luminous_int_count = 0)
 {
-    return static_cast<std::uint32_t>(
-        (static_cast<std::int32_t>(sys) << (global::unit_nibble_index::SYSTEM * 4)) |
-        ((length_count & 0xf) << (global::unit_nibble_index::LENGTH * 4)) |
-        ((mass_count & 0xf) << (global::unit_nibble_index::MASS * 4)) |
-        ((time_count & 0xf) << (global::unit_nibble_index::TIME * 4)) |
-        ((temperature_count & 0xf) << (global::unit_nibble_index::TEMPERATURE * 4)) |
-        ((current_count & 0xf) << (global::unit_nibble_index::CURRENT * 4)) |
-        ((luminous_int_count & 0xf) << (global::unit_nibble_index::LUMINOUS_INTENSITY * 4)));
+    // the exponents are stored as 4-bit two's complement nibbles
+    constexpr auto field = [](int count, global::unit_nibble_index index)
+    {
+        return (static_cast<std::uint32_t>(count) & 0xfU) << (index * 4U);
+    };
+    return field(static_cast<int>(sys), global::unit_nibble_index::SYSTEM) |
+           field(length_count, global::unit_nibble_index::LENGTH) |
+           field(mass_count, global::unit_nibble_index::MASS) |
+           field(time_count, global::unit_nibble_index::TIME) |
+           field(temperature_count, global::unit_nibble_index::TEMPERATURE) |
+           field(current_count, global::unit_nibble_index::CURRENT) |
+           field(luminous_int_count, global::unit_nibble_index::LUMINOUS_INTENSITY);
 }
+
+static_assert(calculate_code(system::SI_LINEAR, 1, 1, -2) == 0xe111); // newton
 
 enum class code : std::uint32_t
 {
@@ -89,8 +95,11 @@ struct nibble
     {
         return 0;
     }
-    nibble length{(std::int32_t)unit_code >> (global::unit_nibble_index::LENGTH * 4)};
-    nibble mass{(std::int32_t)unit_code >> (global::unit_nibble_index::MASS * 4)};
+    const auto code_value = static_cast<std::uint32_t>(unit_code);
+    const auto length_bits = code_value >> (global::unit_nibble_index::LENGTH * 4U);
+    const auto mass_bits = code_value >> (global::unit_nibble_index::MASS * 4U);
+    nibble length{static_cast<std::int32_t>(length_bits)};
+    nibble mass{static_cast<std::int32_t>(mass_bits)};
     // meter -> centimeter => 2
     // kilogram -> gram => 3
     return length.value * 2 + mass.value * 3; // NOLINT
@@ -120,7 +129,8 @@ class [[nodiscard]] exponent : public short_item<1>
 {
   public:
     constexpr exponent(std::int8_t exp = 0)
-        : short_item(global::tag::UNIT_EXPONENT, static_cast<byte_type>(exp & 0xf))
+        : short_item(global::tag::UNIT_EXPONENT,
+                     static_cast<byte_type>(static_cast<std::uint8_t>(exp) & 0xfU))
     {}
 };
 
