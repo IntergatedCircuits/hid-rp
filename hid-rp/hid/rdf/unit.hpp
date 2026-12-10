@@ -78,10 +78,17 @@ struct nibble
 
 /// @brief Returns the exponent needed to convert the unit to SI base units,
 /// to convert centimeter to meter and gram to kilogram.
+/// Only the SI linear system is affected, the rotation systems use radians and degrees,
+/// and the English units have no power of ten relation to SI units.
 /// @param unit_code: The HID unit code.
 /// @return The exponent needed to use the unit as an SI unit.
 [[nodiscard]] constexpr std::int8_t get_si_exponent(code unit_code)
 {
+    if ((static_cast<std::uint32_t>(unit_code) & 0xfU) !=
+        static_cast<std::uint32_t>(system::SI_LINEAR))
+    {
+        return 0;
+    }
     nibble length{(std::int32_t)unit_code >> (global::unit_nibble_index::LENGTH * 4)};
     nibble mass{(std::int32_t)unit_code >> (global::unit_nibble_index::MASS * 4)};
     // meter -> centimeter => 2
@@ -156,7 +163,9 @@ static_assert(meter::BASE_EXPONENT == 2);
 static_assert(meter().at(3) == 2); // the unit exponent item's data
 static_assert(meter(-3).at(3) == 0xf);
 using radian = base<code::RADIAN>;
+static_assert(radian::BASE_EXPONENT == 0);
 using degree = base<code::DEGREE>;
+static_assert(degree::BASE_EXPONENT == 0);
 using gram = base<code::GRAM, 0>;
 using kilogram = base<code::GRAM>;
 static_assert(kilogram::BASE_EXPONENT == 3);
