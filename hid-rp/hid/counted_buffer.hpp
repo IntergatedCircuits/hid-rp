@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <cstdint>
+#include <limits>
 #include "hid/page/generic_desktop.hpp"
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
@@ -15,28 +18,32 @@ namespace hid
 template <std::size_t MAX_SIZE, typename T = std::uint8_t>
 class counted_buffer
 {
+    // the logical maximum is a signed 32-bit item value
+    static_assert(std::is_integral_v<T> and (sizeof(T) <= sizeof(std::uint16_t)));
+
   public:
     [[nodiscard]] static constexpr std::size_t max_size() { return MAX_SIZE; }
 
     template <report::type TYPE, UsageType TUsage>
-    [[nodiscard]] static constexpr auto descriptor(TUsage usage)
+    [[nodiscard]] static constexpr auto descriptor(TUsage buffer_usage)
     {
         using namespace hid::page;
         using namespace hid::rdf;
+        constexpr auto VALUE_MAX = static_cast<std::int32_t>(std::numeric_limits<T>::max());
         return rdf::descriptor(
             // clang-format off
             usage(generic_desktop::COUNTED_BUFFER),
             collection::logical(
                 report_size(bitfilled::byte_width(max_size()) * 8),
                 report_count(1),
-                logical_limits<1, bitfilled::byte_width(int(max_size()))>(0, max_size()),
+                logical_limits<1, bitfilled::byte_width(static_cast<std::int64_t>(max_size()))>(0, max_size()),
                 usage(generic_desktop::BYTE_COUNT),
                 main::data_field<TYPE>::absolute_variable(),
 
                 report_size(sizeof(T) * 8),
-                report_count(max_size()),
-                logical_limits<1, sizeof(T)>(0, std::numeric_limits<T>::max()),
-                usage(usage),
+                report_count<bitfilled::byte_width(max_size())>(max_size()),
+                logical_limits<1, bitfilled::byte_width(VALUE_MAX)>(0, VALUE_MAX),
+                usage(buffer_usage),
                 main::data_field<TYPE>::buffered_variable()
             )
             // clang-format on
