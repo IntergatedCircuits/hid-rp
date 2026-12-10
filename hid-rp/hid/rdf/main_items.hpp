@@ -112,6 +112,12 @@ enum field_flags : std::uint16_t // NOLINT(performance-enum-size,cppcoreguidelin
     VOLATILE = data_field_flag::VOLATILE,
 };
 
+/// @brief Combines additional field flags, e.g. `flags::WRAP | flags::NULL_STATE`.
+constexpr field_flags operator|(field_flags lhs, field_flags rhs)
+{
+    return static_cast<field_flags>(static_cast<unsigned>(lhs) | static_cast<unsigned>(rhs));
+}
+
 template <byte_type DATA_SIZE>
 class data_field_item : public short_item<DATA_SIZE>
 {
