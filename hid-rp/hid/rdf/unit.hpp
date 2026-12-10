@@ -200,6 +200,8 @@ using coulomb = base<code::COULOMB>;
 using farad = base<code::FARAD>;
 using henry = base<code::HENRY>;
 using lux = base<code::LUX>;
+// nit (cd/m²) and lux (cd·sr/m²) differ only by the steradian, which HID units can't express,
+// so both have the same unit code
 using nit = lux;
 using ohm = base<code::OHM>;
 using siemens = base<code::SIEMENS>;
