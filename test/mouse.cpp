@@ -179,4 +179,20 @@ SUITE(mouse_)
         report0.buttons.reset();
         CHECK(report0.buttons != report1.buttons);
     };
+
+    TEST_CASE("resolution multiplier report")
+    {
+        constexpr auto make = [](std::uint8_t bits)
+        {
+            hid::app::mouse::resolution_multiplier_report<120, 5> report;
+            report.resolutions = bits;
+            return report;
+        };
+        static_assert(not make(0).high_resolution());
+        static_assert(make(0x01).high_resolution());
+        static_assert(make(0x01).vertical_scroll_multiplier() == 120);
+        static_assert(make(0x01).horizontal_scroll_multiplier() == 1);
+        static_assert(make(0x04).horizontal_scroll_multiplier() == 120);
+        CHECK(make(0x05).high_resolution());
+    };
 };

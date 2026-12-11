@@ -152,7 +152,7 @@ struct resolution_multiplier_report
     std::uint8_t resolutions{};
 
     constexpr void reset() { resolutions = 0; }
-    [[nodiscard]] bool high_resolution() const { return resolutions != 0; }
+    [[nodiscard]] constexpr bool high_resolution() const { return resolutions != 0; }
 
     [[nodiscard]] constexpr uint8_t vertical_scroll_multiplier() const
     {
