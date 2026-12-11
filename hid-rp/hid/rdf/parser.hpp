@@ -298,15 +298,26 @@ class parser
         return std::nullopt;
     }
 
-    /// @brief Computes the maximum depth of the global stack in the descriptor view.
+    /// @brief Verifies in a single pass that all items of the descriptor are complete within
+    /// its bounds, and computes the maximum depth of the global stack.
+    /// Errors are reported using HID_RP_ASSERT.
     /// @param desc_view: the HID report descriptor's view
-    /// @return The maximum depth of the global stack
-    constexpr static std::size_t global_stack_depth(descriptor_view_type desc_view)
+    /// @return The maximum depth of the global stack, or std::nullopt if an item is out of
+    /// bounds, or a Pop item has no matching Push
+    constexpr static std::optional<std::size_t>
+    check_bounds_and_global_stack_depth(const descriptor_view_type& desc_view)
     {
         std::size_t max_depth = 0;
         std::size_t depth = 0;
-        for (const item_type& item : desc_view)
+        for (auto it = desc_view.begin(); it != desc_view.end(); ++it)
         {
+            // only advance past items that are within bounds
+            if (!desc_view.has_valid_bounds(it))
+            {
+                HID_RP_ASSERT(false, ex_invalid_bounds);
+                return std::nullopt;
+            }
+            const item_type& item = *it;
             if (item.has_tag(global::tag::PUSH))
             {
                 depth++;
@@ -314,7 +325,11 @@ class parser
             }
             else if (item.has_tag(global::tag::POP))
             {
-                HID_RP_ASSERT(depth > 0, ex_pop_unmatched);
+                if (depth == 0)
+                {
+                    HID_RP_ASSERT(false, ex_pop_unmatched);
+                    return std::nullopt;
+                }
                 depth--;
             }
         }
@@ -329,14 +344,14 @@ class parser
     {
         // these checks protect the memory accesses of the parsing,
         // so they stop it even when HID_RP_ASSERT doesn't
-        if (!desc_view.has_valid_bounds())
+        const auto stack_depth = check_bounds_and_global_stack_depth(desc_view);
+        if (!stack_depth)
         {
-            HID_RP_ASSERT(false, ex_invalid_bounds);
             return desc_view.begin();
         }
 
         constexpr std::size_t max_global_stack_depth = 5;
-        if (global_stack_depth(desc_view) >= max_global_stack_depth)
+        if (*stack_depth >= max_global_stack_depth)
         {
             HID_RP_ASSERT(false, ex_global_stack_overflow);
             return desc_view.begin();

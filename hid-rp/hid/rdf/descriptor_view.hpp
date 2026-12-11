@@ -165,6 +165,16 @@ class items_view_base
         return true;
     }
 
+    /// @brief  Verifies that a single item is complete within the view.
+    ///         Allows checking the bounds while iterating through the items, as long as the
+    ///         iteration only advances past items that passed this check.
+    /// @param  it: iterator to the item, within the view
+    /// @return true if the item is within the view, false otherwise
+    [[nodiscard]] constexpr bool has_valid_bounds(const const_iterator& it) const
+    {
+        return (it.ptr_ != end_) and (bounded_item_size(it.ptr_, end_) > 0);
+    }
+
     constexpr items_view_base(const iterator& begin, const iterator& end)
         : begin_(begin.ptr_), end_(end.ptr_)
     {}

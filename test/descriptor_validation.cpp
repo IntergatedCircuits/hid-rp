@@ -1,5 +1,7 @@
+#include <array>
 #include <cstdint>
 #include <span>
+#include <tuple>
 #include <vector>
 #include "hid/rdf/descriptor_view.hpp"
 #include "hid/report_protocol.hpp"
@@ -288,5 +290,52 @@ SUITE(descriptor_validation)
             [&] { usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x00, 0xc0}); }));
         CHECK(
             boost::ut::throws<ex_collection_missing>([&] { usage_id({0x05, 0x01, 0x09, 0x02}); }));
+    };
+    TEST_CASE("bounds and global stack depth")
+    {
+        using items_parser_base = parser<reinterpret_iterator>;
+        const auto depth = [](const bytes& desc)
+        {
+            return items_parser_base::check_bounds_and_global_stack_depth(
+                descriptor_view(desc.data(), desc.size()));
+        };
+        CHECK(depth({}).value() == 0U);
+        CHECK(depth({0x05, 0x01, 0xa4, 0xa4, 0xb4, 0xa4, 0xb4, 0xb4}).value() == 2U);
+        CHECK(depth({0xa4, 0xb4, 0xa4, 0xb4, 0xa4}).value() == 1U);
+        CHECK(depth({0xa4, 0xa4, 0xa4, 0xa4, 0xa4, 0xa4}).value() == 6U);
+        CHECK(boost::ut::throws<ex_invalid_bounds>(
+            [&] { std::ignore = depth({0x05, 0x01, 0xa4, 0x06, 0x00}); }));
+        CHECK(boost::ut::throws<ex_invalid_bounds>([&] { std::ignore = depth({0xa4, 0xfe}); }));
+        CHECK(boost::ut::throws<ex_pop_unmatched>(
+            [&] { std::ignore = depth({0xa4, 0xb4, 0xb4, 0xa4}); }));
+
+        // compile-time use
+        constexpr auto desc = std::to_array<std::uint8_t>({0xa4, 0x05, 0x01, 0xa4, 0xb4, 0xb4});
+        static_assert(parser<copy_iterator>::check_bounds_and_global_stack_depth(
+                          ce_descriptor_view(desc)) == 2U);
+
+        // the per item bounds check
+        const bytes items{0x05, 0x01, 0x06, 0x00};
+        const descriptor_view view(items.data(), items.size());
+        auto it = view.begin();
+        CHECK(view.has_valid_bounds(it));
+        ++it;
+        CHECK(!view.has_valid_bounds(it));
+        CHECK(!view.has_valid_bounds(view.end()));
+
+        // parse_items() supports a stack depth of 4
+        const bytes body{0x09, 0x30, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02};
+        const auto nested = [&](unsigned pushes)
+        {
+            bytes result = concat({{0x05, 0x01, 0x09, 0x02, 0xa1, 0x01}, body});
+            result.insert(result.end(), pushes, 0xa4);
+            result.insert(result.end(), pushes, 0xb4);
+            result.push_back(0xc0);
+            return result;
+        };
+        CHECK(accepts(nested(4)));
+        CHECK(rejects<ex_global_stack_overflow>(nested(5)));
+        CHECK(rejects<ex_invalid_bounds>(concat({nested(1), {0x26, 0x00}})));
+        CHECK(rejects<ex_pop_unmatched>(concat({nested(1), {0xb4}})));
     };
 };
