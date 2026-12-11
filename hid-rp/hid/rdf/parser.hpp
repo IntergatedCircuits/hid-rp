@@ -217,9 +217,11 @@ class parser
         const auto* report_id_item = global_state.get_item(global::tag::REPORT_ID);
         if (report_id_item != nullptr)
         {
-            params.id = report_id_item->value_unsigned();
-            HID_RP_ASSERT(params.id >= report::id::min(), ex_report_id_zero);
-            HID_RP_ASSERT(params.id <= report::id::max(), ex_report_id_excess);
+            // check the item value before it's narrowed to the report ID type
+            const auto id_value = report_id_item->value_unsigned();
+            HID_RP_ASSERT(id_value >= report::id::min(), ex_report_id_zero);
+            HID_RP_ASSERT(id_value <= report::id::max(), ex_report_id_excess);
+            params.id = static_cast<report::id::type>(id_value);
         }
         const auto* report_size_item = global_state.get_item(global::tag::REPORT_SIZE);
         HID_RP_ASSERT(report_size_item != nullptr, ex_report_size_missing);

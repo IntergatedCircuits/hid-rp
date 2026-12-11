@@ -133,4 +133,20 @@ SUITE(descriptor_validation)
         CHECK(rejects<ex_logical_max_oob>(
             field({0x15, 0x00, 0x26, 0x00, 0x01}, 8, 2, input_buffered())));
     };
+    TEST_CASE("report ID range")
+    {
+        const bytes limits{0x15, 0x00, 0x25, 0x01};
+        CHECK(accepts(field(concat({{0x85, 0x01}, limits}), 1, 8, input_variable())));
+        CHECK(accepts(field(concat({{0x85, 0xff}, limits}), 1, 8, input_variable())));
+        CHECK(accepts(field(concat({{0x86, 0xff, 0x00}, limits}), 1, 8, input_variable())));
+        CHECK(rejects<ex_report_id_zero>(
+            field(concat({{0x85, 0x00}, limits}), 1, 8, input_variable())));
+        // 2 byte IDs that would be truncated to a valid or zero ID
+        CHECK(rejects<ex_report_id_excess>(
+            field(concat({{0x86, 0x01, 0x01}, limits}), 1, 8, input_variable())));
+        CHECK(rejects<ex_report_id_excess>(
+            field(concat({{0x86, 0x00, 0x01}, limits}), 1, 8, input_variable())));
+        CHECK(rejects<ex_report_id_excess>(
+            field(concat({{0x87, 0x01, 0x00, 0x00, 0x01}, limits}), 1, 8, input_variable())));
+    };
 };
