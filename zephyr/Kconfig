@@ -1,7 +1,7 @@
 menuconfig HID_RP
     bool "HID Report Protocol C++ library"
-    depends on CPP
-    # imply STD_CPP20
+    select CPP
+    select REQUIRES_FULL_LIBCPP
     help
         This option enables the HID Report Protocol library target, and generates the HID usage page headers.
 
