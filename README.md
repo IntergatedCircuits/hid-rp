@@ -99,9 +99,9 @@ and extract relevant properties of the resulting descriptor.
 The current implementation allows us to rewrite the above descriptor to this:
 
 ```C++
-#include "hid/rdf/descriptor.h"
-#include "hid/page/generic_desktop.h"
-#include "hid/page/button.h"
+#include "hid/rdf/descriptor.hpp"
+#include "hid/page/generic_desktop.hpp"
+#include "hid/page/button.hpp"
 
 using namespace hid::rdf;
 using namespace hid::page;
