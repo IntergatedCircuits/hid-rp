@@ -161,6 +161,11 @@ SUITE(keyboard_)
                 hid::rdf::descriptor_view::from_descriptor<backlight::report_descriptor<0>()>()) ==
             consumer::KEYBOARD_BACKLIGHT);
 
+        // the nit unit (and the other globals) don't leak into the items that follow:
+        // the descriptors end with Pop
+        static_assert(backlight::output_report<0>::descriptor().back() == 0xb4);
+        static_assert(backlight::presets_report<2, 5>::descriptor().back() == 0xb4);
+
         // runtime descriptor with feature (presets)
         static constexpr auto desc5 =
             backlight::report_descriptor<5>(backlight::presets_report<2, 5>::descriptor());

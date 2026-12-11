@@ -237,12 +237,15 @@ struct output_report : hid::report::base<hid::report::type::OUTPUT, REPORT_ID>
         // clang-format off
         return rdf::descriptor(
             conditional_report_id<REPORT_ID>(),
+            // the unit doesn't apply to the following fields
+            push_globals(),
             unit::nit(),
             logical_limits<1, 2>(0, std::numeric_limits<std::uint8_t>::max()),
             report_size(8),
             report_count(1),
             usage(consumer::KEYBOARD_BACKLIGHT_SET_LEVEL),
-            output::absolute_variable()
+            output::absolute_variable(),
+            pop_globals()
         );
         // clang-format on
     }
@@ -259,14 +262,16 @@ struct presets_report : hid::report::base<hid::report::type::FEATURE, REPORT_ID>
         using namespace hid::rdf;
         // clang-format off
         return rdf::descriptor(
-            // TODO: these are repeating items if placed after the output_report
             conditional_report_id<REPORT_ID>(),
+            // the unit doesn't apply to the following fields
+            push_globals(),
             unit::nit(),
             logical_limits<1, 2>(0, std::numeric_limits<std::uint8_t>::max()),
             report_size(8),
             report_count<byte_width(SIZE)>(SIZE),
             usage(consumer::KEYBOARD_BACKLIGHT_LEVEL_SUGGESTION),
-            feature::absolute_constant()
+            feature::absolute_constant(),
+            pop_globals()
         );
         // clang-format on
     }
