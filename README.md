@@ -154,8 +154,10 @@ greatly reduces the development time of report descriptors.
 ### Report protocol
 
 The `hid::report_protocol` builds on top of the descriptor parser, and extracts information from the report descriptor
-that is relevant for the various transport layers of the HID device. It collects the maximum length of reports,
-and the maximum used report ID as well (of each type of report).
+that is relevant for the various transport layers of the HID device. It collects the maximum length of reports
+and the number of reports of each type, and whether report IDs are used.
+`hid::make_report_properties_table` lists the type, ID and size of every report defined by the descriptor,
+and `hid::matches` checks a report structure's type, ID and size against the descriptor.
 
 [USB-HID]: https://www.usb.org/sites/default/files/hid1_11.pdf
 [understanding-hid-rdf]: https://who-t.blogspot.com/2018/12/understanding-hid-report-descriptors.html

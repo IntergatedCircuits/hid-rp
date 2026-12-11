@@ -96,9 +96,9 @@ struct report_protocol_properties
     /// ID (if used)
     /// @param max_feat_size: The size of the longest FEATURE report in bytes, including the
     /// report ID (if used)
-    /// @param in_report_count: The highest INPUT report ID used by the protocol
-    /// @param out_report_count: The highest OUTPUT report ID used by the protocol
-    /// @param feat_report_count: The highest FEATURE report ID used by the protocol
+    /// @param in_report_count: The number of INPUT reports defined by the protocol
+    /// @param out_report_count: The number of OUTPUT reports defined by the protocol
+    /// @param feat_report_count: The number of FEATURE reports defined by the protocol
     /// @param report_ids: Whether the protocol uses report IDs at all
     constexpr explicit report_protocol_properties(size_type max_in_size, size_type max_out_size,
                                                   size_type max_feat_size,
