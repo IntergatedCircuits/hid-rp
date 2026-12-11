@@ -1,4 +1,5 @@
 #include "hid/rdf/formatter.hpp"
+#include <string>
 #include "hid/rdf/descriptor.hpp"
 #include "test_framework.hpp"
 #include <string_view>
@@ -34,6 +35,30 @@ SUITE(formatter)
 
         out = std::format("{}", sensor::ELECTRICAL_CURRENT | sensor::MAXIMUM);
         CHECK(out == "Electrical: Current Maximum"sv);
+
+        // the name isn't a format string, its braces are printed as they are
+        out = std::format("{}", keyboard_keypad::KEYBOARD_LEFT_BRACE);
+        CHECK(out == "Keyboard [ { (Left Brace)"sv);
+
+        // a placeholder in a generic usage name is substituted with the usage ID
+        out = std::format("{}", unicode(0x3a));
+        CHECK(out == "Unicode 58"sv);
+
+        // no inline usage switch on the page, nothing is appended
+        out = std::format("{}", sensor::ELECTRICAL_CURRENT);
+        CHECK(out == "Electrical: Current"sv);
+    };
+
+    TEST_CASE("formatter - usage empty format spec")
+    {
+        // the parse context may be empty, without a closing brace
+        static_assert(
+            []
+            {
+                std::format_parse_context ctx{std::string_view{}};
+                std::formatter<hid::usage_t> fmt;
+                return fmt.parse(ctx) == ctx.end();
+            }());
     };
 
     TEST_CASE("formatter - usage value")
@@ -105,5 +130,67 @@ SUITE(formatter)
                      "        Input(Data,Variable,Relative)\n"
                      "    End Collection()\n"
                      "End Collection()\n"sv);
+    };
+
+    TEST_CASE("formatter - descriptor indentation width")
+    {
+        // clang-format off
+        static constexpr auto desc = descriptor(
+            usage_page<generic_desktop>(),
+            usage(generic_desktop::MOUSE),
+            collection::application(
+                usage(generic_desktop::POINTER),
+                collection::physical(
+                    usage(generic_desktop::X),
+                    logical_limits<1, 1>(-127, 127),
+                    report_count(1),
+                    report_size(8),
+                    input::relative_variable()
+                )
+            )
+        );
+        // clang-format on
+        constexpr auto format_lines = [](std::string_view indent)
+        {
+            const std::string i1(indent);
+            const std::string i2 = i1 + i1;
+            return "Usage Page(Generic Desktop)\n"
+                   "Usage(Mouse)\n"
+                   "Collection(Application)\n" +
+                   i1 + "Usage(Pointer)\n" + i1 + "Collection(Physical)\n" + i2 + "Usage(X)\n" +
+                   i2 + "Logical Minimum(-127)\n" + i2 + "Logical Maximum(127)\n" + i2 +
+                   "Report Count(1)\n" + i2 + "Report Size(8)\n" + i2 +
+                   "Input(Data,Variable,Relative)\n" + i1 +
+                   "End Collection()\n"
+                   "End Collection()\n";
+        };
+        auto view = descriptor_view(desc);
+
+        // the default is 4 spaces
+        CHECK(std::format("{}", view) == format_lines("    "));
+        CHECK(std::format("{:4}", view) == format_lines("    "));
+        CHECK(std::format("{:2}", view) == format_lines("  "));
+        CHECK(std::format("{:0}", view) == format_lines(""));
+        CHECK(std::format("{:12}", view) == format_lines("            "));
+
+        // anything but a width is rejected
+        const auto rejects = [&view](std::string_view fmt)
+        {
+            try
+            {
+                static_cast<void>(std::vformat(fmt, std::make_format_args(view)));
+            }
+            catch (const std::format_error&)
+            {
+                return true;
+            }
+            return false;
+        };
+        CHECK(rejects("{:x}"));
+        CHECK(rejects("{:2x}"));
+        CHECK(rejects("{:-2}"));
+        CHECK(rejects("{:256}"));
+        CHECK(rejects("{:99999999999}"));
+        CHECK(!rejects("{:255}"));
     };
 };

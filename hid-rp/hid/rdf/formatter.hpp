@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstdlib>
 #include <format>
+#include <iterator>
 #include <ostream>
 #include "hid/page/all.hpp"
 #include "hid/rdf/descriptor_view.hpp"
 #include "hid/rdf/main_items.hpp"
 #include "hid/rdf/parser.hpp"
 #include "hid/rdf/unit.hpp"
+#include <string_view>
 
 /// @brief  Formatter specialization for runtime usage types.
 template <>
@@ -17,7 +20,7 @@ struct std::formatter<hid::usage_t>
     {
         const auto* pos = ctx.begin();
         // if the format's first symbol is p, the usage page is added
-        if ((*pos == 'p') or (*pos == 'P'))
+        if ((pos != ctx.end()) and ((*pos == 'p') or (*pos == 'P')))
         {
             add_page_ = true;
             ctx.advance_to(pos + 1); // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
@@ -47,21 +50,42 @@ struct std::formatter<hid::usage_t>
                                                   ~static_cast<unsigned>(info.ius_mask));
         if (const char* name = info.get_usage_name(value); name)
         {
-            vformat_to(ctx.out(), name, make_format_args(value));
+            format_name(name, value, ctx);
         }
         else
         {
             numeric_.format(value, ctx);
         }
-        // finally the inline usage switch is printed, if any
-        if (const char* name = info.get_usage_name(usage.id() & info.ius_mask); name)
+        // finally the inline usage switch is printed, if the page has any
+        if (info.ius_mask != 0)
         {
-            format_to(ctx.out(), " {}", name);
+            if (const char* name = info.get_usage_name(usage.id() & info.ius_mask); name)
+            {
+                format_to(ctx.out(), " {}", name);
+            }
         }
         return ctx.out();
     }
 
   private:
+    /// @brief  Prints a usage name. Names of generic usages (e.g. "Button {}") contain
+    ///         a placeholder for the usage ID, which is substituted here. The name isn't
+    ///         used as a format string, so any other brace in it is printed as is.
+    template <typename FormatContext>
+    static void format_name(std::string_view name, hid::usage_id_t value, FormatContext& ctx)
+    {
+        constexpr std::string_view placeholder = "{}";
+        if (auto pos = name.find(placeholder); pos != std::string_view::npos)
+        {
+            format_to(ctx.out(), "{}{}{}", name.substr(0, pos), value,
+                      name.substr(pos + placeholder.size()));
+        }
+        else
+        {
+            format_to(ctx.out(), "{}", name);
+        }
+    }
+
     std::formatter<hid::usage_id_t> numeric_;
     bool add_page_{};
 };
@@ -301,16 +325,30 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
 {
     using descriptor_view_type = hid::rdf::descriptor_view_base<TIterator>;
 
+    /// @brief  The format spec is the indentation width of nested collections,
+    ///         e.g. "{:2}" indents by 2 spaces per level (the default is 4).
     constexpr auto parse(std::format_parse_context& ctx)
     {
-#if 0
-        if ((ctx.begin() != ctx.end()) and
-            (std::from_chars(ctx.begin(), ctx.end(), width_).ec != std::errc{}))
+        const auto* pos = ctx.begin();
+        if ((pos == ctx.end()) or (*pos == '}'))
         {
-            throw std::format_error("Invalid format specifier");
+            return pos;
         }
-#endif
-        return ctx.begin();
+        unsigned width = 0;
+        for (; (pos != ctx.end()) and (*pos != '}'); pos = std::next(pos))
+        {
+            if ((*pos < '0') or (*pos > '9'))
+            {
+                invalid_format_spec();
+            }
+            width = (width * 10U) + static_cast<unsigned>(*pos - '0');
+            if (width > MAX_WIDTH)
+            {
+                invalid_format_spec();
+            }
+        }
+        width_ = width;
+        return pos;
     }
 
     template <typename FormatContext>
@@ -513,5 +551,16 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
     }
 
   private:
+    constexpr static unsigned MAX_WIDTH = 255;
+
+    [[noreturn]] static void invalid_format_spec()
+    {
+#if defined(__EXCEPTIONS) or defined(_CPPUNWIND)
+        throw std::format_error("invalid HID report descriptor format spec, expected a width");
+#else
+        std::abort();
+#endif
+    }
+
     unsigned width_{4};
 };
