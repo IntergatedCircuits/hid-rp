@@ -1,3 +1,4 @@
+name: hid-rp
 build:
   cmake: mcux
   kconfig: mcux/Kconfig
