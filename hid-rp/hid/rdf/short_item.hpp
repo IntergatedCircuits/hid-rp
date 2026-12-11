@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <algorithm>
 #include <bit>
 #include <cstdint>
+#include <iterator>
 #include <utility>
 #include "hid/rdf/item.hpp"
 #include <type_traits>
@@ -120,32 +122,18 @@ class short_item : public array<1 + DATA_SIZE>
         }
     }
 
-    template <typename T>
-    bool operator==(const item& rhs)
+    // operator!= and the reversed operand order are synthesized from these
+    [[nodiscard]] bool operator==(const item& rhs) const
     {
-        return std::equal(this->begin(), this->end(), &rhs.header());
+        // the header encodes the data size, only read the data if it matches
+        return ((*this)[0] == rhs.header()) and
+               std::equal(std::next(this->begin()), this->end(), rhs.data());
     }
 
-    template <typename T>
-    bool operator!=(const item& rhs)
+    [[nodiscard]] constexpr bool operator==(const short_item_buffer& rhs) const
     {
-        return !(*this == rhs);
-    }
-
-    template <typename T>
-    constexpr bool operator==(const short_item_buffer& rhs)
-    {
-        if ((*this)[0] != rhs.header())
-        {
-            return false;
-        }
-        return std::equal(this->begin() + 1, this->end(), rhs.data());
-    }
-
-    template <typename T>
-    constexpr bool operator!=(const short_item_buffer& rhs)
-    {
-        return !(*this == rhs);
+        return ((*this)[0] == rhs.header()) and
+               std::equal(std::next(this->begin()), this->end(), rhs.data());
     }
 
     [[nodiscard]] constexpr std::uint32_t value_unsigned() const

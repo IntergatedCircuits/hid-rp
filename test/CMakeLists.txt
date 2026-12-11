@@ -29,6 +29,7 @@ target_sources(${PROJECT_NAME}-test
         descriptor_view.cpp
         formatter.cpp
         imported_descriptor.cpp
+        item.cpp
         keyboard.cpp
         lamparray.cpp
         mouse.cpp

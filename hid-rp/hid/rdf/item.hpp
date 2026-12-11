@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include "hid/rdf/constants.hpp"
 #include "hid/rdf/exception.hpp"
 
@@ -152,7 +154,8 @@ class alignas(1) item_header
             return nullptr;
         }
     }
-    constexpr operator bool() const { return prefix_ != 0; }
+    /// @brief  Checks whether the header is set, i.e. it isn't a default constructed one.
+    constexpr explicit operator bool() const { return prefix_ != 0; }
 
   protected:
     template <typename TTag>
@@ -265,7 +268,7 @@ class alignas(1) item : public item_header
         return get_signed_value(this, data_);
     }
 
-    bool operator==(const item& rhs)
+    [[nodiscard]] bool operator==(const item& rhs) const
     {
         if (this->size() != rhs.size())
         {
@@ -274,8 +277,6 @@ class alignas(1) item : public item_header
         // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         return std::equal(&header(), &header() + this->size(), &rhs.header());
     }
-
-    bool operator!=(const item& rhs) { return !(*this == rhs); }
 
     item(const item&) = delete;
     item& operator=(const item&) = delete;
@@ -348,13 +349,13 @@ class alignas(1) short_item_buffer : public item_header
         return get_signed_value(this, data_buffer_.data());
     }
 
-    constexpr bool operator==(const short_item_buffer& rhs)
+    [[nodiscard]] constexpr bool operator==(const short_item_buffer& rhs) const
     {
+        // the same header means the same data size
         return this->equals(rhs) and
-               std::equal(data_buffer_.begin(), data_buffer_.end(), rhs.data_buffer_.begin());
+               std::equal(data_buffer_.begin(), std::next(data_buffer_.begin(), data_size()),
+                          rhs.data_buffer_.begin());
     }
-
-    constexpr bool operator!=(const short_item_buffer& rhs) { return !(*this == rhs); }
 
     constexpr short_item_buffer(const item& it)
         : short_item_buffer(&it.header())
