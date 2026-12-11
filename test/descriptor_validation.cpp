@@ -33,6 +33,21 @@ bool rejects(const bytes& desc)
     return boost::ut::throws<TException>([&] { validate(desc); });
 }
 
+/// @brief A parser that only does the generic item parsing.
+struct items_parser : public hid::rdf::parser<hid::rdf::reinterpret_iterator>
+{
+    items_parser() = default;
+};
+
+/// @brief Returns the offset of the first item that wasn't processed by parse_items().
+std::size_t parse_items_end(const bytes& desc)
+{
+    const hid::rdf::descriptor_view view(desc.data(), desc.size());
+    items_parser parser;
+    auto it = parser.parse_items(view);
+    return hid::rdf::items_view_base<hid::rdf::reinterpret_iterator>(view.begin(), it).size();
+}
+
 bool accepts(const bytes& desc)
 {
     return boost::ut::nothrow([&] { validate(desc); });
@@ -241,5 +256,14 @@ SUITE(descriptor_validation)
         // nested Application
         CHECK(rejects<ex_collection_nested_application>(concat(
             {{0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x09, 0x01, 0xa1, 0x01}, body, {0xc0, 0xc0}})));
+    };
+    TEST_CASE("parse_items end iterator")
+    {
+        CHECK(parse_items_end({}) == 0U);
+        // no main items, nothing processed until the end
+        CHECK(parse_items_end({0x05, 0x01, 0x15, 0x00}) == 4U);
+        // the items after the last main item
+        CHECK(parse_items_end({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0, 0x05, 0x01}) == 7U);
+        CHECK(parse_items_end({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0}) == 7U);
     };
 };

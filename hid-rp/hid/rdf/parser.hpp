@@ -335,7 +335,7 @@ class parser
         auto last_section_begin = desc_view.end();
         unsigned collection_depth = 0;
         unsigned tlc_number = 0;
-        auto last_main_item = desc_view.begin();
+        auto last_main_item = desc_view.end();
 
         for (auto item_iter = desc_view.begin(); item_iter != desc_view.end(); ++item_iter)
         {
