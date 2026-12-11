@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstdint>
 #include "hid/page/generic_desktop.hpp"
-#include "hid/page/leds.hpp"
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
 #include "hid/report_bitset.hpp"

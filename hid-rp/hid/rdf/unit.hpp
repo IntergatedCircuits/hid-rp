@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include "hid/rdf/constants.hpp"
 #include "hid/rdf/short_item.hpp"
 #include "sized_unsigned.hpp"
 

@@ -3,8 +3,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include "hid/rdf/descriptor.hpp"
+#include "hid/report.hpp"
+#include "hid/usage.hpp"
 #include "sized_unsigned.hpp"
+#include <type_traits>
 
 namespace hid
 {

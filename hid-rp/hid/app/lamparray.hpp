@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include "hid/page/lighting_and_illumination.hpp"
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
+#include "sized_unsigned.hpp"
 
 // Windows documentation:
 // https://learn.microsoft.com/en-us/windows-hardware/design/component-guidelines/dynamic-lighting-devices

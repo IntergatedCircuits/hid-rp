@@ -2,6 +2,9 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include "hid/page/consumer.hpp"
 #include "hid/page/generic_desktop.hpp"
 #include "hid/page/keyboard_keypad.hpp"
@@ -10,6 +13,7 @@
 #include "hid/report.hpp"
 #include "hid/report_array.hpp"
 #include "hid/report_bitset.hpp"
+#include "sized_unsigned.hpp"
 
 namespace hid::app::keyboard
 {

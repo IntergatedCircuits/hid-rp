@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include "hid/rdf/constants.hpp"
 #include "hid/rdf/exception.hpp"

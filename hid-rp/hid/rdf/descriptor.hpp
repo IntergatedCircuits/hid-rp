@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
-#include "hid/rdf/global_items.hpp"
-#include "hid/rdf/local_items.hpp"
-#include "hid/rdf/main_items.hpp"
+// this header provides the complete descriptor building syntax
+#include <cstddef>
+#include "hid/rdf/global_items.hpp" // IWYU pragma: export
+#include "hid/rdf/local_items.hpp"  // IWYU pragma: export
+#include "hid/rdf/main_items.hpp"   // IWYU pragma: export
+#include "hid/rdf/short_item.hpp"   // IWYU pragma: export
 
 namespace hid::rdf
 {

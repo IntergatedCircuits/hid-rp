@@ -1,8 +1,18 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <optional>
+#include <span>
+#include "hid/rdf/constants.hpp"
 #include "hid/rdf/descriptor_view.hpp"
+#include "hid/rdf/exception.hpp"
+#include "hid/rdf/item.hpp"
+#include "hid/report.hpp"
 #include "hid/usage.hpp"
 
 namespace hid::rdf

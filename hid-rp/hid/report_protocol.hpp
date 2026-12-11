@@ -3,9 +3,16 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <ranges>
-#include "hid/rdf/global_items.hpp"
+#include "hid/rdf/constants.hpp"
+#include "hid/rdf/descriptor_view.hpp"
+#include "hid/rdf/exception.hpp"
+#include "hid/rdf/item.hpp"
 #include "hid/rdf/parser.hpp"
+#include "hid/report.hpp"
 
 namespace hid
 {

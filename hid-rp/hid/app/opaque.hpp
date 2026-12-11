@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <array>
+#include <cstddef>
+#include <cstdint>
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
+#include "sized_unsigned.hpp"
 
 namespace hid::app::opaque
 {

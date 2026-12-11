@@ -2,6 +2,8 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
 #include "hid/usage.hpp"

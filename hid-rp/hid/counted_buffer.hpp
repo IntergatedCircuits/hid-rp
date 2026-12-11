@@ -3,11 +3,16 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include "hid/page/generic_desktop.hpp"
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
+#include "hid/usage.hpp"
+#include <bitfilled/integer.hpp>
+#include <bitfilled/size.hpp>
 
 namespace hid
 {

@@ -9,7 +9,7 @@ foreach(HEADER_FILE ${HEADER_FILES})
         ${INCLUDES} ${HEADER_FILE}
     )
     file(APPEND "${CMAKE_CURRENT_BINARY_DIR}/compilation_test.cpp"
-        "#include \"${FILE_RELATIVE_PATH}\"\n"
+        "#include \"${FILE_RELATIVE_PATH}\" // IWYU pragma: keep\n"
     )
 endforeach()
 
@@ -149,4 +149,19 @@ if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
         PROPERTIES
             CXX_CLANG_TIDY "${CLANG_TIDY_EXE}"
     )
+
+    # misc-include-cleaner only checks the main file of a translation unit,
+    # so check each library header (except the generated usage pages) on its own
+    file(GLOB_RECURSE LIBRARY_HEADERS "${INCLUDES}/*.hpp")
+    list(FILTER LIBRARY_HEADERS EXCLUDE REGEX "/hid/page/")
+    foreach(HEADER ${LIBRARY_HEADERS})
+        file(RELATIVE_PATH HEADER_NAME ${INCLUDES} ${HEADER})
+        add_test(NAME include-cleaner/${HEADER_NAME}
+            COMMAND ${CLANG_TIDY_EXE} --checks=-*,misc-include-cleaner --warnings-as-errors=*
+                --quiet ${HEADER} --
+                -x c++-header -std=c++20 -I${INCLUDES}
+                "-I$<JOIN:$<TARGET_PROPERTY:bitfilled,INTERFACE_INCLUDE_DIRECTORIES>,;-I>"
+            COMMAND_EXPAND_LISTS
+        )
+    endforeach()
 endif()

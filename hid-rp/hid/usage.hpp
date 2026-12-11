@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
-#include <compare>
+#include <compare> // IWYU pragma: keep (defaulted operator<=>)
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <type_traits>

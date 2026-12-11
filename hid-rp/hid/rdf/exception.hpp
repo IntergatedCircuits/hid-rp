@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cassert>
+#include <cstdint>
 #include <utility>
 #include "hid/rdf/constants.hpp"
 #include <type_traits>

@@ -2,10 +2,14 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <bit>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <utility>
+#include "hid/rdf/constants.hpp"
+#include "hid/rdf/exception.hpp"
 #include "hid/rdf/item.hpp"
 #include <type_traits>
 

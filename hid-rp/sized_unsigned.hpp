@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <bit>
+#include <cstddef>
 #include <bitfilled/integer.hpp>
 #include <bitfilled/size.hpp>
 

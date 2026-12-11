@@ -1,16 +1,23 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
-#include <cstdlib>
+#include <bit>
+#include <cstdint>
+#include <cstdlib> // IWYU pragma: keep (std::abort() without exceptions)
 #include <format>
 #include <iterator>
 #include <ostream>
 #include "hid/page/all.hpp"
+#include "hid/rdf/constants.hpp"
 #include "hid/rdf/descriptor_view.hpp"
+#include "hid/rdf/exception.hpp"
+#include "hid/rdf/item.hpp"
 #include "hid/rdf/main_items.hpp"
 #include "hid/rdf/parser.hpp"
 #include "hid/rdf/unit.hpp"
+#include "hid/usage.hpp"
 #include <string_view>
+#include <type_traits>
 
 /// @brief  Formatter specialization for runtime usage types.
 template <>

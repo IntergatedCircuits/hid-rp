@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
+#include "hid/rdf/constants.hpp"
 #include "hid/rdf/exception.hpp"
 #include "hid/rdf/short_item.hpp"
-#include "hid/rdf/unit.hpp"
+#include "hid/rdf/unit.hpp" // IWYU pragma: export
 #include "hid/usage.hpp"
 
 namespace hid::rdf

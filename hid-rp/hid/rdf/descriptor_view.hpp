@@ -2,10 +2,13 @@
 #pragma once
 
 #include <array>
+#include <concepts>
+#include <cstddef>
 #include <iterator>
 #include <memory>
 #include <ranges>
 #include <span>
+#include "hid/rdf/constants.hpp"
 #include "hid/rdf/item.hpp"
 #include "make_static.hpp"
 

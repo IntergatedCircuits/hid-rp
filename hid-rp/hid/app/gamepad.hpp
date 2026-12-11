@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstdint>
 #include "hid/page/generic_desktop.hpp"
-#include "hid/page/leds.hpp"
 #include "hid/page/simulation.hpp"
 #include "hid/rdf/descriptor.hpp"
-#include "hid/report.hpp"
 #include "sized_unsigned.hpp"
 
 // https://learn.microsoft.com/en-us/windows/win32/xinput/directinput-and-xusb-devices

@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <cstddef>
+#include <cstdint>
 #include "hid/page/button.hpp"
 #include "hid/page/consumer.hpp"
 #include "hid/page/generic_desktop.hpp"
 #include "hid/rdf/descriptor.hpp"
 #include "hid/report.hpp"
 #include "hid/report_bitset.hpp"
+#include "sized_unsigned.hpp"
 
 namespace hid::app::mouse
 {
