@@ -266,4 +266,27 @@ SUITE(descriptor_validation)
         CHECK(parse_items_end({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0, 0x05, 0x01}) == 7U);
         CHECK(parse_items_end({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0}) == 7U);
     };
+    TEST_CASE("application usage")
+    {
+        const auto usage_id = [](const bytes& desc)
+        {
+            return get_application_usage_id(descriptor_view(desc.data(), desc.size()));
+        };
+        const auto mouse = hid::usage_t(0x00010002);
+
+        CHECK(usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0}) == mouse);
+        CHECK(usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0, 0x09, 0x06, 0xa1, 0x01, 0xc0}) ==
+              mouse);
+        // the parsing stops at the first top-level collection,
+        // what follows it isn't verified here
+        CHECK(usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01}) == mouse);
+        CHECK(usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0xc0, 0xc0}) == mouse);
+
+        CHECK(
+            boost::ut::throws<ex_usage_missing>([&] { usage_id({0x05, 0x01, 0xa1, 0x01, 0xc0}); }));
+        CHECK(boost::ut::throws<ex_collection_top_level_not_application>(
+            [&] { usage_id({0x05, 0x01, 0x09, 0x02, 0xa1, 0x00, 0xc0}); }));
+        CHECK(
+            boost::ut::throws<ex_collection_missing>([&] { usage_id({0x05, 0x01, 0x09, 0x02}); }));
+    };
 };

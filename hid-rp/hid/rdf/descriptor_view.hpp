@@ -3,6 +3,8 @@
 
 #include <array>
 #include <iterator>
+#include <memory>
+#include <ranges>
 #include <span>
 #include "hid/rdf/item.hpp"
 #include "make_static.hpp"
@@ -20,7 +22,7 @@ class reinterpret_iterator
     using reference = const value_type&;
 
     using difference_type = std::ptrdiff_t;
-    using iterator_category = std::input_iterator_tag;
+    using iterator_category = std::forward_iterator_tag;
 
     constexpr reinterpret_iterator()
         : ptr_()
@@ -42,13 +44,13 @@ class reinterpret_iterator
         ++(*this);
         return retval;
     }
-    reference operator*() { return *ptr(); }
-    pointer operator->() { return ptr(); }
+    reference operator*() const { return *ptr(); }
+    pointer operator->() const { return ptr(); }
     constexpr bool operator==(const reinterpret_iterator& rhs) const = default;
     constexpr bool operator!=(const reinterpret_iterator& rhs) const = default;
 
   private:
-    pointer ptr()
+    [[nodiscard]] pointer ptr() const
     {
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
         return reinterpret_cast<pointer>(ptr_);
@@ -73,7 +75,7 @@ class copy_iterator
     using reference = const value_type&;
 
     using difference_type = std::ptrdiff_t;
-    using iterator_category = std::input_iterator_tag;
+    using iterator_category = std::forward_iterator_tag;
 
     constexpr copy_iterator()
         : ptr_()
@@ -95,13 +97,14 @@ class copy_iterator
         ++(*this);
         return retval;
     }
-    constexpr reference operator*() { return copy(); }
-    constexpr pointer operator->() { return &copy(); }
+    /// @note The returned reference is only valid until the iterator is changed or destroyed.
+    constexpr reference operator*() const { return copy(); }
+    constexpr pointer operator->() const { return &copy(); }
     constexpr bool operator==(const copy_iterator& rhs) const { return ptr_ == rhs.ptr_; }
     constexpr bool operator!=(const copy_iterator& rhs) const { return !(*this == rhs); }
 
   private:
-    constexpr reference copy()
+    constexpr reference copy() const
     {
         copy_ = decltype(copy_)(ptr_);
         return copy_;
@@ -111,8 +114,12 @@ class copy_iterator
     friend class items_view_base;
 
     const byte_type* ptr_;
-    short_item_buffer copy_;
+    // the dereferenced item is copied into this buffer
+    mutable short_item_buffer copy_;
 };
+
+static_assert(std::forward_iterator<reinterpret_iterator>);
+static_assert(std::forward_iterator<copy_iterator>);
 
 /// @brief A view to a section of items in an HID report descriptor.
 /// @tparam TIterator Either @ref reinterpret_iterator or @ref copy_iterator
@@ -229,13 +236,21 @@ class descriptor_view_base : public items_view_base<TIterator>
         // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         : base(data, data + size)
     {}
-    template <typename TArray>
-    constexpr descriptor_view_base(const TArray& arr)
-        : base(arr.data(), arr.data() + arr.size())
+    /// @brief Creates a view of a contiguous range of bytes (e.g. std::array, std::span).
+    template <typename TRange>
+        requires std::ranges::contiguous_range<const TRange> and
+                 std::ranges::sized_range<const TRange> and
+                 std::same_as<std::ranges::range_value_t<const TRange>, byte_type>
+    constexpr descriptor_view_base(const TRange& range)
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        : base(std::ranges::data(range), std::ranges::data(range) + std::ranges::size(range))
     {}
-    template <typename TIter>
+    /// @brief Creates a view of a contiguous range of bytes, given as an iterator pair.
+    template <std::contiguous_iterator TIter>
+        requires std::same_as<std::iter_value_t<TIter>, byte_type>
     constexpr descriptor_view_base(const TIter begin, const TIter end)
-        : base(std::addressof(*begin), std::addressof(*begin) + std::distance(begin, end))
+        // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        : base(std::to_address(begin), std::to_address(begin) + (end - begin))
     {}
     /// @brief  This method constructs a @ref hid::rdf::descriptor_view_base object from a rvalue
     ///         descriptor, producing a static lvalue of it in the process.

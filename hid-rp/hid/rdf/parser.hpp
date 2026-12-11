@@ -521,43 +521,27 @@ constexpr usage_t get_application_usage_id(const descriptor_view_base<TIterator>
             base::parse_items(desc_view);
         }
 
+        // the first collection is the first top-level collection,
+        // the parsing stops as soon as its usage is found
         constexpr control parse_collection_begin([[maybe_unused]] main::collection_type collection,
                                                  const global_item_store& global_state,
                                                  const items_view_type& main_section,
                                                  [[maybe_unused]] unsigned tlc_number) override
         {
-            collection_depth_++;
-            if (collection_depth_ == 1)
+            for (auto& it : main_section)
             {
-                for (auto& it : main_section)
+                if (it.has_tag(tag::USAGE))
                 {
-                    if (it.has_tag(tag::USAGE))
-                    {
-                        // TODO: ensure that this is the only usage in the collection
-                        usage_ = base::get_usage(it, global_state);
-                        break;
-                    }
+                    // TODO: ensure that this is the only usage in the collection
+                    usage_ = base::get_usage(it, global_state);
+                    break;
                 }
-                HID_RP_ASSERT(usage_ != nullusage, ex_usage_missing);
             }
-            return end_collection_ ? control::BREAK : control::CONTINUE;
-        }
-        constexpr control
-        parse_collection_end([[maybe_unused]] const global_item_store& global_state,
-                             [[maybe_unused]] const items_view_type& main_section,
-                             [[maybe_unused]] unsigned tlc_number) override
-        {
-            collection_depth_--;
-            if (collection_depth_ == 0)
-            {
-                return control::BREAK;
-            }
-            return control::CONTINUE;
+            HID_RP_ASSERT(usage_ != nullusage, ex_usage_missing);
+            return control::BREAK;
         }
 
         usage_t usage_{nullusage};
-        unsigned collection_depth_{};
-        bool end_collection_{};
     };
 
     auto usage = application_usage_id_parser(desc_view).usage_;
