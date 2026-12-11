@@ -5,10 +5,9 @@ project(hid-rp
     VERSION 1.0.0
 )
 
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS ON)
-set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+if(PROJECT_IS_TOP_LEVEL)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
 
 include(GNUInstallDirs)
 
@@ -58,6 +57,15 @@ target_link_libraries(${PROJECT_NAME}
     INTERFACE
         bitfilled
 )
+# the library needs C++20, its users inherit this requirement
+# (unless the toolchain forces the compiler, e.g. the MCUXpresso SDK, then CMake knows no
+# compile features, and the requirement would fail at generate time: the standard is set by flags)
+if(CMAKE_CXX_COMPILE_FEATURES)
+    target_compile_features(${PROJECT_NAME}
+        INTERFACE
+            cxx_std_20
+    )
+endif()
 
 add_subdirectory(hid-rd-reader)
 
