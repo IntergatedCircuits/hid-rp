@@ -12,10 +12,11 @@ on both the HID device and host side.
 * [HID usage tables code generator][hid-usage-tables] support, with extension possibilities
 * Base `hid::rdf::parser` design for implementing any custom descriptor parsing logic, for both compile and runtime
 * HID report descriptors are validated for common errors at compile time by `hid::report_protocol`
-* Compile-time size and content calculation for **HID over GATT** Report characteristics and Report Reference characteristic descriptors by `hid::make_report_selector_table`
+* Compile-time size and content calculation for **HID over GATT** Report characteristics and Report Reference characteristic descriptors by `hid::make_report_properties_table`
 * HID report descriptor printing support - including all defined usage names - by
 `std::formatter<hid::rdf::descriptor_view_base<TIterator>>`
-* Helper classes for report data access and keeping data structures and report descriptor in sync
+* Helper classes for report data access and keeping data structures and report descriptor in sync,
+e.g. `static_assert(hid::matches<my_report>(my_report_descriptor))`
 
 ## Getting started
 
