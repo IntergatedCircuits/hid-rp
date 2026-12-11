@@ -25,6 +25,15 @@ SUITE(lamparray_)
             // clang-format on
         );
         constexpr auto rp = hid::report_protocol::from_descriptor<desc>();
+
+        // the report structures match the descriptor
+        static_assert(hid::matches<lamp_array_attributes_report<1>>(desc));
+        static_assert(hid::matches<lamp_attributes_request_report<2>>(desc));
+        static_assert(hid::matches<lamp_attributes_response_report<3>>(desc));
+        static_assert(hid::matches<lamp_multi_update_report<4, 10>>(desc));
+        static_assert(hid::matches<lamp_range_update_report<5>>(desc));
+        static_assert(hid::matches<control_report<6>>(desc));
+        static_assert(not hid::matches<lamp_multi_update_report<4, 9>>(desc));
         static_assert(rp.input_report_count == 0);
         static_assert(rp.max_input_size == 0);
         static_assert(rp.feature_report_count == 6);

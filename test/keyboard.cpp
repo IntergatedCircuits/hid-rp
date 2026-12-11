@@ -46,6 +46,16 @@ SUITE(keyboard_)
         static_assert(rp5.max_output_size == 2);
         static_assert(rp5.uses_report_ids());
 
+        // the report structures match the descriptors
+        static_assert(hid::matches<keys_input_report<5>>(desc5));
+        static_assert(hid::matches<output_report<5>>(desc5));
+        static_assert(hid::matches<keys_input_report<0>>(app_report_descriptor<0>()));
+        static_assert(hid::matches<output_report<0>>(app_report_descriptor<0>()));
+        // wrong report ID, wrong size, wrong report type
+        static_assert(not hid::matches<keys_input_report<5>>(app_report_descriptor<0>()));
+        static_assert(not hid::matches<keys_input_report<0, 10>>(app_report_descriptor<0>()));
+        static_assert(not hid::matches<backlight::presets_report<1, 5>>(desc5));
+
         constexpr auto table5 = hid::make_report_properties_table<app_report_descriptor<5>()>();
         static_assert(table5.size() == 2);
         static_assert(table5[0].selector == keys_input_report<5>::selector());

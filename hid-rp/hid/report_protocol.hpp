@@ -145,6 +145,24 @@ struct report_protocol_properties
         parser(parser&&) = delete;
         parser& operator=(parser&&) = delete;
 
+        /// @brief  Returns the size of a report defined by the descriptor.
+        /// @param  sel: the report's type and ID
+        /// @return the report's size in bytes, including the report ID, or 0 if the descriptor
+        ///         doesn't define such a report
+        [[nodiscard]] constexpr size_type report_size(report::selector sel) const
+        {
+            if (not sel.valid())
+            {
+                return 0;
+            }
+            const auto bits = bit_size(sel.type(), sel.id());
+            if (bits == 0)
+            {
+                return 0;
+            }
+            return static_cast<size_type>(((sel.id() != 0) ? sizeof(report::id) : 0U) + (bits / 8));
+        }
+
         [[nodiscard]] constexpr size_type max_report_size(report::type type) const
         {
             if (!uses_report_ids())
@@ -493,6 +511,21 @@ struct report_protocol : public report_protocol_properties
 /// @tparam Data: the descriptor array, acquired e.g. from a @ref hid::rdf::descriptor call
 /// @return a std::array<hid::report::properties, N> table listing the report properties used by the
 ///         report descriptor
+/// @brief  Checks that a report structure matches its definition in the report descriptor:
+///         the descriptor defines a report with the structure's type and ID, and the report's size
+///         (including the report ID) equals the structure's size. Use it to keep report structures
+///         and report descriptors in sync, e.g.
+///         `static_assert(hid::matches<my_input_report>(my_report_descriptor));`
+/// @tparam TReport: the report structure, a subclass of @ref hid::report::base
+/// @param  desc: the report descriptor, e.g. the result of a @ref hid::rdf::descriptor call
+/// @return true if the report structure matches the descriptor
+template <report::Data TReport, typename TDescriptor>
+consteval bool matches(const TDescriptor& desc)
+{
+    const report_protocol::parser<> parser{rdf::ce_descriptor_view(desc)};
+    return parser.report_size(TReport::selector()) == sizeof(TReport);
+}
+
 template <auto Data>
 consteval auto make_report_properties_table()
 {
