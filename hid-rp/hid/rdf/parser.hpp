@@ -243,7 +243,7 @@ class parser
         const auto* max_item = global_state.get_item(global::tag::LOGICAL_MAXIMUM);
         HID_RP_ASSERT(max_item != nullptr, ex_logical_max_missing);
         auto lim = limits<std::int32_t>{min_item->value_signed(), max_item->value_signed()};
-        HID_RP_ASSERT(lim.min <= lim.max, ex_logical_max_oob);
+        HID_RP_ASSERT(lim.min <= lim.max, ex_logical_limits_crossed);
         return lim;
     }
 

@@ -335,30 +335,39 @@ struct report_protocol_properties
                       (main::data_field_flag::VARIABLE | main::data_field_flag::BUFFERED_BYTES)) ==
                      main::data_field_flag::VARIABLE)
             {
+                // variable fields are two's complement when the minimum is negative,
+                // otherwise they are unsigned
                 auto logical_limits = get_logical_limits_signed(global_state);
-                if (report_params.size < 32)
+                // 32 bit or larger fields can hold any 32 bit item value
+                if ((report_params.size > 0) and (report_params.size < 32))
                 {
-                    const auto field_range =
-                        static_cast<std::int64_t>(std::uint64_t{1} << report_params.size);
-                    HID_RP_ASSERT(logical_limits.min >= -(field_range / 2), ex_logical_min_oob);
-                    HID_RP_ASSERT(logical_limits.max <= field_range, ex_logical_max_oob);
-                }
-                else
-                {
-                    HID_RP_ASSERT(logical_limits.min >= std::numeric_limits<std::int32_t>::min(),
-                                  ex_logical_min_oob);
-                    HID_RP_ASSERT(logical_limits.max <= std::numeric_limits<std::int32_t>::max(),
-                                  ex_logical_max_oob);
+                    if (logical_limits.min < 0)
+                    {
+                        const auto half_range =
+                            static_cast<std::int64_t>(std::uint64_t{1} << (report_params.size - 1));
+                        HID_RP_ASSERT(logical_limits.min >= -half_range, ex_logical_min_oob);
+                        HID_RP_ASSERT(logical_limits.max <= (half_range - 1), ex_logical_max_oob);
+                    }
+                    else
+                    {
+                        const auto range =
+                            static_cast<std::int64_t>(std::uint64_t{1} << report_params.size);
+                        HID_RP_ASSERT(logical_limits.max <= (range - 1), ex_logical_max_oob);
+                    }
                 }
 
                 get_physical_limits(global_state);
             }
             else
             {
+                // array and buffered bytes fields are unsigned
                 auto logical_limits = get_logical_limits_unsigned(global_state);
                 HID_RP_ASSERT(logical_limits.min <= 1, ex_logical_min_oob);
-                HID_RP_ASSERT(logical_limits.max <= (std::uint32_t(1) << report_params.size),
-                              ex_logical_max_oob);
+                if (report_params.size < 32)
+                {
+                    const std::uint64_t range = std::uint64_t{1} << report_params.size;
+                    HID_RP_ASSERT(logical_limits.max <= (range - 1), ex_logical_max_oob);
+                }
 
                 get_physical_limits(global_state);
             }
