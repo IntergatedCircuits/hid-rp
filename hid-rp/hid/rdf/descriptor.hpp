@@ -15,7 +15,7 @@ template <std::size_t... sz>
 constexpr auto descriptor(array<sz>... items)
     requires(sizeof...(items) > 0)
 {
-    return (items, ...);
+    return join(items...);
 }
 
 } // namespace hid::rdf

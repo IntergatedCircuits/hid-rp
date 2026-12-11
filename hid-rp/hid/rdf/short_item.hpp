@@ -52,6 +52,16 @@ constexpr bool item_value_fits(T val)
     }
 }
 
+template <std::size_t SIZE>
+class array;
+
+/// @brief  Concatenates byte arrays into a single one, copying each byte once.
+/// @tparam SIZES: deduced template parameters
+/// @param  parts: the byte arrays (or items) to concatenate, in order
+/// @return The concatenated byte array
+template <std::size_t... SIZES>
+[[nodiscard]] constexpr array<(SIZES + ... + 0)> join(const array<SIZES>&... parts);
+
 /// @brief A byte array that concatenates with another using the comma operator.
 template <std::size_t SIZE>
 class [[nodiscard]] array : public std::array<byte_type, SIZE>
@@ -65,19 +75,12 @@ class [[nodiscard]] array : public std::array<byte_type, SIZE>
     }
 
   public:
+    /// @note  Folding many arrays with this operator copies the accumulated array each time,
+    ///        use @ref join for concatenating more than two.
     template <std::size_t SIZE_2>
-    constexpr array<SIZE + SIZE_2> operator,(array<SIZE_2> a2)
+    constexpr array<SIZE + SIZE_2> operator,(const array<SIZE_2>& a2) const
     {
-        array<SIZE + SIZE_2> concat = {0};
-        for (std::size_t i = 0; i < SIZE; ++i)
-        {
-            concat[i] = (*this)[i];
-        }
-        for (std::size_t i = 0; i < SIZE_2; ++i)
-        {
-            concat[SIZE + i] = a2[i];
-        }
-        return concat;
+        return join(*this, a2);
     }
 
     template <std::size_t Repeats>
@@ -86,6 +89,23 @@ class [[nodiscard]] array : public std::array<byte_type, SIZE>
         return repeat_array_impl<Repeats, SIZE>(*this, std::make_index_sequence<SIZE * Repeats>{});
     }
 };
+
+template <std::size_t... SIZES>
+constexpr array<(SIZES + ... + 0)> join(const array<SIZES>&... parts)
+{
+    array<(SIZES + ... + 0)> result{};
+    std::size_t offset = 0;
+    [[maybe_unused]] const auto append = [&result, &offset](const auto& part)
+    {
+        for (const byte_type byte : part)
+        {
+            result[offset] = byte;
+            ++offset;
+        }
+    };
+    (append(parts), ...);
+    return result;
+}
 
 /// @brief This class stores exactly one HID report descriptor item.
 template <byte_type DATA_SIZE>

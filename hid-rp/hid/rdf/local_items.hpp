@@ -65,8 +65,8 @@ template <std::size_t... sz>
 [[nodiscard]] constexpr auto delimited(array<sz>... items)
 {
     static_assert(sizeof...(items) > 0);
-    return short_item<1>(local::tag::DELIMITER, 1), (items, ...),
-           short_item<1>(local::tag::DELIMITER, 0);
+    return join(short_item<1>(local::tag::DELIMITER, 1), items...,
+                short_item<1>(local::tag::DELIMITER, 0));
 }
 
 constexpr auto string_index(uint8_t value)

@@ -26,6 +26,7 @@ target_sources(${PROJECT_NAME}-test
     PRIVATE
         test_framework.hpp
         main.cpp
+        descriptor.cpp
         descriptor_view.cpp
         formatter.cpp
         imported_descriptor.cpp
