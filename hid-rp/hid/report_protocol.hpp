@@ -119,6 +119,8 @@ struct report_protocol_properties
         using item_type = base::item_type;
         using items_view_type = base::items_view_type;
         using control = base::control;
+        /// @brief Report sizes are accumulated in bits, the byte size must fit in @ref size_type
+        using bit_size_type = std::uint32_t;
 
         constexpr parser(const rdf::descriptor_view_base<TIterator>& desc_view)
             : base()
@@ -147,11 +149,11 @@ struct report_protocol_properties
         {
             if (!uses_report_ids())
             {
-                return bit_size(type, 0) / 8;
+                return static_cast<size_type>(bit_size(type, 0) / 8);
             }
             // index 0 is for the fields without report ID
-            size_type max_size =
-                std::ranges::max(bit_sizes_by_type(type) | std::views::drop(1)) / 8;
+            auto max_size = static_cast<size_type>(
+                std::ranges::max(bit_sizes_by_type(type) | std::views::drop(1)) / 8);
             return (max_size > 0) ? sizeof(report::id) + max_size : 0;
         }
 
@@ -168,7 +170,7 @@ struct report_protocol_properties
         {
             const auto& sizes = report_bit_sizes_[static_cast<std::size_t>(type) - 1];
             auto rit = std::ranges::find_if(std::views::reverse(sizes),
-                                            [](size_type x) { return x != 0; });
+                                            [](bit_size_type x) { return x != 0; });
             return rit == sizes.rend() ? 0 : std::distance(rit, sizes.rend()) - 1;
         }
 
@@ -249,13 +251,18 @@ struct report_protocol_properties
             report::type rtype = main::tag_to_report_type(main_item.main_tag());
 
             auto report_params = get_report_data_field_params(global_state);
+            // either all report fields have an ID, or none of them
             if (report_params.id)
             {
                 // check that there is no report field with missing ID
-                HID_RP_ASSERT(std::find_if(report_bit_sizes_.begin(), report_bit_sizes_.end(),
-                                           [](auto sizes)
-                                           { return sizes[0] > 0; }) == report_bit_sizes_.end(),
+                HID_RP_ASSERT(std::ranges::none_of(report_bit_sizes_,
+                                                   [](const auto& sizes) { return sizes[0] > 0; }),
                               ex_report_id_missing);
+            }
+            else
+            {
+                // check that there is no report field with ID (possible with Push and Pop)
+                HID_RP_ASSERT(!uses_report_ids(), ex_report_id_missing);
             }
 
             if (main_item.value_unsigned() & main::data_field_flag::BUFFERED_BYTES)
@@ -265,8 +272,18 @@ struct report_protocol_properties
                               ex_buffered_bytes_misaligned, main_item.main_tag());
             }
 
-            // increase size of this report
-            bit_size(rtype, report_params.id) += report_params.size * report_params.count;
+            // increase size of this report, its byte size (with the report ID) must fit in
+            // size_type
+            auto& report_bit_size = bit_size(rtype, report_params.id);
+            const std::uint64_t max_bit_size =
+                (std::uint64_t{std::numeric_limits<size_type>::max()} -
+                 ((report_params.id != 0) ? sizeof(report::id) : 0U)) *
+                8U;
+            const std::uint64_t field_bit_size =
+                std::uint64_t{report_params.size} * report_params.count;
+            HID_RP_ASSERT(field_bit_size <= (max_bit_size - report_bit_size),
+                          ex_report_invalid_size);
+            report_bit_size += static_cast<bit_size_type>(field_bit_size);
 
             // the following are only compile-time checks:
             // verify that the report doesn't cross TLC boundary
@@ -376,21 +393,21 @@ struct report_protocol_properties
         }
 
         // NOLINTBEGIN(cppcoreguidelines-pro-bounds-constant-array-index)
-        [[nodiscard]] constexpr size_type& bit_size(report::type rt, report::id::type id)
+        [[nodiscard]] constexpr bit_size_type& bit_size(report::type rt, report::id::type id)
         {
             return bit_sizes_by_type(rt)[id];
         }
-        [[nodiscard]] constexpr const size_type& bit_size(report::type rt,
-                                                          report::id::type id) const
+        [[nodiscard]] constexpr const bit_size_type& bit_size(report::type rt,
+                                                              report::id::type id) const
         {
             return bit_sizes_by_type(rt)[id];
         }
-        [[nodiscard]] constexpr std::array<size_type, report::id::max() + 1>&
+        [[nodiscard]] constexpr std::array<bit_size_type, report::id::max() + 1>&
         bit_sizes_by_type(report::type rt)
         {
             return report_bit_sizes_[static_cast<report::id::type>(rt) - 1];
         }
-        [[nodiscard]] constexpr const std::array<size_type, report::id::max() + 1>&
+        [[nodiscard]] constexpr const std::array<bit_size_type, report::id::max() + 1>&
         bit_sizes_by_type(report::type rt) const
         {
             return report_bit_sizes_[static_cast<report::id::type>(rt) - 1];
@@ -417,7 +434,7 @@ struct report_protocol_properties
         }
         // NOLINTEND(cppcoreguidelines-pro-bounds-constant-array-index)
 
-        std::array<std::array<size_type, report::id::max() + 1>, 3> report_bit_sizes_{};
+        std::array<std::array<bit_size_type, report::id::max() + 1>, 3> report_bit_sizes_{};
         std::array<std::array<unsigned, report::id::max() + 1>, 3> report_tlc_indexes_{};
     };
 

@@ -149,4 +149,97 @@ SUITE(descriptor_validation)
         CHECK(rejects<ex_report_id_excess>(
             field(concat({{0x87, 0x01, 0x00, 0x00, 0x01}, limits}), 1, 8, input_variable())));
     };
+    TEST_CASE("report size limit")
+    {
+        // Report Size (8), Report Count (n), Input
+        const auto bytes_field = [](std::uint8_t count_lo, std::uint8_t count_hi)
+        {
+            return concat({{0x75, 0x08, 0x96, count_lo, count_hi}, input_variable()});
+        };
+        const auto report = [](const bytes& fields)
+        {
+            return concat({tlc_begin(), {0x15, 0x00, 0x26, 0xff, 0x00}, fields, tlc_end()});
+        };
+
+        // over 8191 bytes, the bit size doesn't fit in 16 bits
+        {
+            const auto desc = report(bytes_field(0x00, 0x20));
+            const hid::report_protocol_properties::parser<reinterpret_iterator> parser(
+                descriptor_view(desc.data(), desc.size()));
+            CHECK(parser.max_report_size(hid::report::type::INPUT) == 0x2000);
+        }
+        {
+            const auto desc = report(bytes_field(0xff, 0xff));
+            const hid::report_protocol_properties::parser<reinterpret_iterator> parser(
+                descriptor_view(desc.data(), desc.size()));
+            CHECK(parser.max_report_size(hid::report::type::INPUT) == 0xffff);
+        }
+        CHECK(rejects<ex_report_invalid_size>(
+            report(concat({bytes_field(0xff, 0xff), bytes_field(0x01, 0x00)}))));
+        CHECK(rejects<ex_report_invalid_size>(
+            report(concat({bytes_field(0x00, 0x80), bytes_field(0x00, 0x80)}))));
+        // the report ID byte counts too
+        {
+            const auto desc = report(concat({{0x85, 0x01}, bytes_field(0xfe, 0xff)}));
+            const hid::report_protocol_properties::parser<reinterpret_iterator> parser(
+                descriptor_view(desc.data(), desc.size()));
+            CHECK(parser.max_report_size(hid::report::type::INPUT) == 0xffff);
+        }
+        CHECK(rejects<ex_report_invalid_size>(
+            report(concat({{0x85, 0x01}, bytes_field(0xff, 0xff)}))));
+        // a huge field doesn't wrap around
+        CHECK(rejects<ex_report_invalid_size>(report(concat(
+            {{0x77, 0x00, 0x00, 0x00, 0x80, 0x97, 0x00, 0x00, 0x00, 0x80}, input_variable()}))));
+        // other reports have their own size
+        CHECK(accepts(report(concat(
+            {{0x85, 0x01}, bytes_field(0xfe, 0xff), {0x85, 0x02}, bytes_field(0xfe, 0xff)}))));
+    };
+
+    TEST_CASE("report ID missing")
+    {
+        const bytes limits{0x15, 0x00, 0x25, 0x01};
+        // Report Size (1), Report Count (8), Input
+        const bytes byte_field = concat({{0x75, 0x01, 0x95, 0x08}, input_variable()});
+        const auto report = [&](const bytes& fields)
+        {
+            return concat({tlc_begin(), limits, fields, tlc_end()});
+        };
+
+        CHECK(accepts(report(concat({{0x85, 0x01}, byte_field, {0x85, 0x02}, byte_field}))));
+        // field without ID first
+        CHECK(
+            rejects<ex_report_id_missing>(report(concat({byte_field, {0x85, 0x01}, byte_field}))));
+        // field without ID after one with ID, the ID is removed by Pop
+        CHECK(rejects<ex_report_id_missing>(
+            report(concat({{0xa4, 0x85, 0x01}, byte_field, {0xb4}, byte_field}))));
+        // the same in another report type: Output
+        CHECK(rejects<ex_report_id_missing>(report(
+            concat({{0xa4, 0x85, 0x01}, byte_field, {0xb4, 0x75, 0x01, 0x95, 0x08, 0x91, 0x02}}))));
+        // Push and Pop keeping the ID
+        CHECK(accepts(report(concat({{0x85, 0x01, 0xa4}, byte_field, {0xb4}, byte_field}))));
+    };
+
+    TEST_CASE("top level collection type")
+    {
+        const bytes body{0x09, 0x30, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02};
+        // Application with a nested Physical collection
+        CHECK(accepts(concat(
+            {{0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x09, 0x01, 0xa1, 0x00}, body, {0xc0, 0xc0}})));
+        // Physical
+        CHECK(rejects<ex_collection_top_level_not_application>(
+            concat({{0x05, 0x01, 0x09, 0x02, 0xa1, 0x00}, body, {0xc0}})));
+        // Logical
+        CHECK(rejects<ex_collection_top_level_not_application>(
+            concat({{0x05, 0x01, 0x09, 0x02, 0xa1, 0x02}, body, {0xc0}})));
+        // second TLC
+        CHECK(rejects<ex_collection_top_level_not_application>(
+            concat({{0x05, 0x01, 0x09, 0x02, 0xa1, 0x01},
+                    body,
+                    {0xc0, 0x09, 0x02, 0xa1, 0x00},
+                    body,
+                    {0xc0}})));
+        // nested Application
+        CHECK(rejects<ex_collection_nested_application>(concat(
+            {{0x05, 0x01, 0x09, 0x02, 0xa1, 0x01, 0x09, 0x01, 0xa1, 0x01}, body, {0xc0, 0xc0}})));
+    };
 };

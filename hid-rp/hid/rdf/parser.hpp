@@ -373,6 +373,8 @@ class parser
                     collection_depth++;
                     if (collection_depth == 1)
                     {
+                        HID_RP_ASSERT(coll_type == main::collection_type::APPLICATION,
+                                      ex_collection_top_level_not_application);
                         tlc_number++;
                     }
                     else

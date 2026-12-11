@@ -443,6 +443,14 @@ struct ex_collection_nested_application : public parser_exception
     {}
 };
 
+struct ex_collection_top_level_not_application : public parser_exception
+{
+    constexpr ex_collection_top_level_not_application()
+        : parser_exception("top level collection must be an application collection",
+                           main::tag::COLLECTION, 3)
+    {}
+};
+
 struct ex_collection_begin_unmatched : public parser_exception
 {
     constexpr ex_collection_begin_unmatched()
