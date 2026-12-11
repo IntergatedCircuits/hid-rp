@@ -143,8 +143,19 @@ target_compile_options(${PROJECT_NAME}-build-test
         >
 )
 
+# clang-tidy runs on Clang builds when it's available
+option(HID_RP_REQUIRE_CLANG_TIDY "hid-rp: fail Clang builds when clang-tidy isn't found" OFF)
 if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-    find_program(CLANG_TIDY_EXE NAMES "clang-tidy" "clang-tidy-20" REQUIRED)
+    set(CLANG_TIDY_REQUIRED)
+    if(HID_RP_REQUIRE_CLANG_TIDY)
+        set(CLANG_TIDY_REQUIRED REQUIRED)
+    endif()
+    find_program(CLANG_TIDY_EXE NAMES "clang-tidy" "clang-tidy-20" ${CLANG_TIDY_REQUIRED})
+    if(NOT CLANG_TIDY_EXE)
+        message(STATUS "hid-rp: clang-tidy not found, static analysis is skipped")
+    endif()
+endif()
+if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CLANG_TIDY_EXE)
     set_target_properties(${PROJECT_NAME}-build-test
         PROPERTIES
             CXX_CLANG_TIDY "${CLANG_TIDY_EXE}"
