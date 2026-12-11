@@ -7,16 +7,20 @@
 #include <cstring>
 #include <span>
 #include <vector>
+#include <source_location>
+#include <string_view>
 
 namespace
 {
 const char* last_failure = nullptr;
+std::source_location last_location{};
 unsigned failure_count = 0;
 } // namespace
 
 // record the failed checks instead of throwing or asserting
-#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...)                                                     \
-    static_cast<void>((last_failure = EXCEPTION(__VA_ARGS__).what()), ++failure_count)
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, LOCATION)                                                \
+    static_cast<void>((last_failure = (EXCEPTION).what()), (last_location = (LOCATION)),           \
+                      ++failure_count)
 
 #include "hid/rdf/descriptor_view.hpp"
 #include "hid/rdf/parser.hpp"
@@ -192,6 +196,15 @@ void test_missing_globals()
     reset_failures();
     const hid::report_protocol_properties::parser<reinterpret_iterator> parser(buf.view());
     CHECK(failure_count > 0);
+
+    // the failure carries the location of the failed check: the missing report size is
+    // detected by the parser
+    CHECK(failed_with(name_of<ex_report_size_missing>()) or
+          failed_with(name_of<ex_report_count_missing>()) or
+          failed_with(name_of<ex_logical_min_missing>()) or
+          failed_with(name_of<ex_logical_max_missing>()));
+    CHECK(std::string_view(last_location.file_name()).ends_with("parser.hpp"));
+    CHECK(last_location.line() > 0);
 }
 } // namespace
 

@@ -7,6 +7,6 @@ menuconfig HID_RP
 
 if HID_RP
 
-# TODO: configure HID_RP_ASSERT behavior
+# TODO: configure HID_RP_RUNTIME_FAILURE behavior
 
 endif # HID_RP

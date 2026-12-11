@@ -30,7 +30,7 @@ class global_item_store
         auto tag = new_item.global_tag();
         if (!is_tag_stored(tag))
         {
-            HID_RP_ASSERT(false, ex_item_unknown);
+            check<ex_item_unknown>(false);
             return;
         }
         item_by_tag(tag) = new_item;
@@ -41,7 +41,7 @@ class global_item_store
         auto tag = new_item.global_tag();
         if (!is_tag_stored(tag))
         {
-            HID_RP_ASSERT(false, ex_item_unknown);
+            check<ex_item_unknown>(false);
             return;
         }
         item_by_tag(tag) = new_item;
@@ -186,15 +186,15 @@ class parser
             return usage_t(usage_item.value_unsigned());
         }
         const auto* page = global_state.get_item(global::tag::USAGE_PAGE);
-        HID_RP_ASSERT(page != nullptr, ex_usage_page_missing);
+        check<ex_usage_page_missing>(page != nullptr);
         auto page_id = (page != nullptr) ? page->value_unsigned() : 0;
-        HID_RP_ASSERT(page_id > 0, ex_usage_page_zero);
-        HID_RP_ASSERT(page_id <= std::numeric_limits<page_id_t>::max(), ex_usage_page_oor);
+        check<ex_usage_page_zero>(page_id > 0);
+        check<ex_usage_page_oor>(page_id <= std::numeric_limits<page_id_t>::max());
         return usage_t(page_id, usage_item.value_unsigned());
     }
 
     /// @brief Verifies the correctness of the delimiters in a section.
-    /// Errors are reported using HID_RP_ASSERT.
+    /// Errors are reported using hid::rdf::check().
     /// @param main_section: the span of items between the previous and this main item
     /// @return true if delimiters were found, false otherwise
     constexpr static bool check_delimiters(const items_view_type& main_section)
@@ -210,8 +210,8 @@ class parser
             if (item.has_tag(tag::DELIMITER))
             {
                 auto delimiter = item.value_unsigned();
-                HID_RP_ASSERT(delimiter <= 1, ex_delimiter_invalid);
-                HID_RP_ASSERT(open != delimiter, ex_delimiter_nesting);
+                check<ex_delimiter_invalid>(delimiter <= 1);
+                check<ex_delimiter_nesting>(open != delimiter);
                 open = delimiter;
                 found = true;
                 continue;
@@ -219,10 +219,10 @@ class parser
             if (open and !item.has_tag(tag::USAGE) and !item.has_tag(tag::USAGE_MINIMUM) and
                 !item.has_tag(tag::USAGE_MAXIMUM))
             {
-                HID_RP_ASSERT(false, ex_delimiter_invalid_content);
+                check<ex_delimiter_invalid_content>(false);
             }
         }
-        HID_RP_ASSERT(open == false, ex_delimiter_unmatched);
+        check<ex_delimiter_unmatched>(not open);
         return found;
     }
 
@@ -237,19 +237,19 @@ class parser
         {
             // check the item value before it's narrowed to the report ID type
             const auto id_value = report_id_item->value_unsigned();
-            HID_RP_ASSERT(id_value >= report::id::min(), ex_report_id_zero);
-            HID_RP_ASSERT(id_value <= report::id::max(), ex_report_id_excess);
+            check<ex_report_id_zero>(id_value >= report::id::min());
+            check<ex_report_id_excess>(id_value <= report::id::max());
             params.id = static_cast<report::id::type>(id_value);
         }
         const auto* report_size_item = global_state.get_item(global::tag::REPORT_SIZE);
-        HID_RP_ASSERT(report_size_item != nullptr, ex_report_size_missing);
+        check<ex_report_size_missing>(report_size_item != nullptr);
         params.size = (report_size_item != nullptr) ? report_size_item->value_unsigned() : 0;
-        HID_RP_ASSERT(params.size > 0, ex_report_size_zero);
+        check<ex_report_size_zero>(params.size > 0);
 
         const auto* report_count_item = global_state.get_item(global::tag::REPORT_COUNT);
-        HID_RP_ASSERT(report_count_item != nullptr, ex_report_count_missing);
+        check<ex_report_count_missing>(report_count_item != nullptr);
         params.count = (report_count_item != nullptr) ? report_count_item->value_unsigned() : 0;
-        HID_RP_ASSERT(params.count > 0, ex_report_count_zero);
+        check<ex_report_count_zero>(params.count > 0);
         return params;
     }
 
@@ -259,15 +259,15 @@ class parser
     constexpr static auto get_logical_limits_signed(const global_item_store& global_state)
     {
         const auto* min_item = global_state.get_item(global::tag::LOGICAL_MINIMUM);
-        HID_RP_ASSERT(min_item != nullptr, ex_logical_min_missing);
+        check<ex_logical_min_missing>(min_item != nullptr);
         const auto* max_item = global_state.get_item(global::tag::LOGICAL_MAXIMUM);
-        HID_RP_ASSERT(max_item != nullptr, ex_logical_max_missing);
+        check<ex_logical_max_missing>(max_item != nullptr);
         if ((min_item == nullptr) or (max_item == nullptr))
         {
             return limits<std::int32_t>{};
         }
         auto lim = limits<std::int32_t>{min_item->value_signed(), max_item->value_signed()};
-        HID_RP_ASSERT(lim.min <= lim.max, ex_logical_limits_crossed);
+        check<ex_logical_limits_crossed>(lim.min <= lim.max);
         return lim;
     }
 
@@ -278,15 +278,15 @@ class parser
     get_logical_limits_unsigned(const global_item_store& global_state)
     {
         const auto* min_item = global_state.get_item(global::tag::LOGICAL_MINIMUM);
-        HID_RP_ASSERT(min_item != nullptr, ex_logical_min_missing);
+        check<ex_logical_min_missing>(min_item != nullptr);
         const auto* max_item = global_state.get_item(global::tag::LOGICAL_MAXIMUM);
-        HID_RP_ASSERT(max_item != nullptr, ex_logical_max_missing);
+        check<ex_logical_max_missing>(max_item != nullptr);
         if ((min_item == nullptr) or (max_item == nullptr))
         {
             return limits<std::uint32_t>{};
         }
         auto lim = limits<std::uint32_t>{min_item->value_unsigned(), max_item->value_unsigned()};
-        HID_RP_ASSERT(lim.min <= lim.max, ex_logical_limits_crossed);
+        check<ex_logical_limits_crossed>(lim.min <= lim.max);
         return lim;
     }
 
@@ -301,16 +301,16 @@ class parser
         if ((min_item != nullptr) and (max_item != nullptr))
         {
             auto lim = limits<std::int32_t>{min_item->value_signed(), max_item->value_signed()};
-            HID_RP_ASSERT(lim.min <= lim.max, ex_physical_limits_crossed);
+            check<ex_physical_limits_crossed>(lim.min <= lim.max);
             return lim;
         }
-        HID_RP_ASSERT((min_item == nullptr) and (max_item == nullptr), ex_physical_limit_missing);
+        check<ex_physical_limit_missing>((min_item == nullptr) and (max_item == nullptr));
         return std::nullopt;
     }
 
     /// @brief Verifies in a single pass that all items of the descriptor are complete within
     /// its bounds, and computes the maximum depth of the global stack.
-    /// Errors are reported using HID_RP_ASSERT.
+    /// Errors are reported using hid::rdf::check().
     /// @param desc_view: the HID report descriptor's view
     /// @return The maximum depth of the global stack, or std::nullopt if an item is out of
     /// bounds, or a Pop item has no matching Push
@@ -324,7 +324,7 @@ class parser
             // only advance past items that are within bounds
             if (!desc_view.has_valid_bounds(it))
             {
-                HID_RP_ASSERT(false, ex_invalid_bounds);
+                check<ex_invalid_bounds>(false);
                 return std::nullopt;
             }
             const item_type& item = *it;
@@ -337,7 +337,7 @@ class parser
             {
                 if (depth == 0)
                 {
-                    HID_RP_ASSERT(false, ex_pop_unmatched);
+                    check<ex_pop_unmatched>(false);
                     return std::nullopt;
                 }
                 depth--;
@@ -353,7 +353,7 @@ class parser
     constexpr TIterator parse_items(descriptor_view_type desc_view)
     {
         // these checks protect the memory accesses of the parsing,
-        // so they stop it even when HID_RP_ASSERT doesn't
+        // so they stop it even when check() doesn't
         const auto stack_depth = check_bounds_and_global_stack_depth(desc_view);
         if (!stack_depth)
         {
@@ -363,7 +363,7 @@ class parser
         constexpr std::size_t max_global_stack_depth = 5;
         if (*stack_depth >= max_global_stack_depth)
         {
-            HID_RP_ASSERT(false, ex_global_stack_overflow);
+            check<ex_global_stack_overflow>(false);
             return desc_view.begin();
         }
 
@@ -388,7 +388,7 @@ class parser
         auto last_main_item = desc_view.end();
         if (global_stack.empty())
         {
-            HID_RP_ASSERT(false, ex_global_stack_overflow);
+            check<ex_global_stack_overflow>(false);
             return desc_view.begin();
         }
 
@@ -417,7 +417,7 @@ class parser
                 case main::tag::INPUT:
                 case main::tag::OUTPUT:
                 case main::tag::FEATURE:
-                    HID_RP_ASSERT(collection_depth > 0, ex_collection_missing);
+                    check<ex_collection_missing>(collection_depth > 0);
                     ctrl = parse_report_data_field(this_item, global_stack[global_stack_depth],
                                                    last_section, tlc_number);
                     break;
@@ -428,14 +428,14 @@ class parser
                     collection_depth++;
                     if (collection_depth == 1)
                     {
-                        HID_RP_ASSERT(coll_type == main::collection_type::APPLICATION,
-                                      ex_collection_top_level_not_application);
+                        check<ex_collection_top_level_not_application>(
+                            coll_type == main::collection_type::APPLICATION);
                         tlc_number++;
                     }
                     else
                     {
-                        HID_RP_ASSERT(coll_type != main::collection_type::APPLICATION,
-                                      ex_collection_nested_application);
+                        check<ex_collection_nested_application>(coll_type !=
+                                                                main::collection_type::APPLICATION);
                     }
                     ctrl = parse_collection_begin(coll_type, global_stack[global_stack_depth],
                                                   last_section, tlc_number);
@@ -443,14 +443,14 @@ class parser
                 }
 
                 case main::tag::END_COLLECTION:
-                    HID_RP_ASSERT(collection_depth > 0, ex_collection_end_unmatched);
+                    check<ex_collection_end_unmatched>(collection_depth > 0);
                     collection_depth--;
                     ctrl = parse_collection_end(global_stack[global_stack_depth], last_section,
                                                 tlc_number);
                     break;
 
                 default:
-                    HID_RP_ASSERT(false, ex_item_unknown);
+                    check<ex_item_unknown>(false);
                     break;
                 }
                 if (ctrl != control::CONTINUE)
@@ -467,10 +467,10 @@ class parser
                 switch (this_item.global_tag())
                 {
                 case global::tag::PUSH:
-                    HID_RP_ASSERT(not this_item.has_data(), ex_push_nonempty);
+                    check<ex_push_nonempty>(not this_item.has_data());
                     if ((global_stack_depth + 1) >= global_stack.size())
                     {
-                        HID_RP_ASSERT(false, ex_global_stack_overflow);
+                        check<ex_global_stack_overflow>(false);
                         return item_iter;
                     }
 
@@ -480,10 +480,10 @@ class parser
                     break;
 
                 case global::tag::POP:
-                    HID_RP_ASSERT(not this_item.has_data(), ex_pop_nonempty);
+                    check<ex_pop_nonempty>(not this_item.has_data());
                     if (global_stack_depth == 0)
                     {
-                        HID_RP_ASSERT(false, ex_pop_unmatched);
+                        check<ex_pop_unmatched>(false);
                         return item_iter;
                     }
 
@@ -494,7 +494,7 @@ class parser
                 default:
                     if (this_item.template tag<global::tag>() > global::tag::REPORT_COUNT)
                     {
-                        HID_RP_ASSERT(false, ex_item_unknown);
+                        check<ex_item_unknown>(false);
                         return item_iter;
                     }
                     global_stack[global_stack_depth].add_item(this_item);
@@ -507,14 +507,14 @@ class parser
                 break;
 
             default:
-                HID_RP_ASSERT(this_item.is_short() == false, ex_item_unknown);
-                HID_RP_ASSERT(this_item.is_short() == true, ex_item_long);
+                check<ex_item_unknown>(not this_item.is_short());
+                check<ex_item_long>(this_item.is_short());
                 break;
             }
         }
 
-        HID_RP_ASSERT(global_stack_depth == 0, ex_push_unmatched);
-        HID_RP_ASSERT(collection_depth == 0, ex_collection_begin_unmatched);
+        check<ex_push_unmatched>(global_stack_depth == 0);
+        check<ex_collection_begin_unmatched>(collection_depth == 0);
 
         return (last_main_item == desc_view.end()) ? desc_view.end() : ++last_main_item;
     }
@@ -562,7 +562,7 @@ constexpr usage_t get_application_usage_id(const descriptor_view_base<TIterator>
                     break;
                 }
             }
-            HID_RP_ASSERT(usage_ != nullusage, ex_usage_missing);
+            check<ex_usage_missing>(usage_ != nullusage);
             return control::BREAK;
         }
 
@@ -571,7 +571,7 @@ constexpr usage_t get_application_usage_id(const descriptor_view_base<TIterator>
 
     auto usage = application_usage_id_parser(desc_view).usage_;
     // this assert could hit due to either no collection, or the usage value being actually 0
-    HID_RP_ASSERT(usage != nullusage, ex_collection_missing);
+    check<ex_collection_missing>(usage != nullusage);
     return usage;
 }
 

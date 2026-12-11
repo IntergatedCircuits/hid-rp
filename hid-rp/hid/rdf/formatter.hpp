@@ -384,7 +384,7 @@ struct std::formatter<hid::rdf::descriptor_view_base<TIterator>>
                 : base(), ctx_(ctx), width_(width), it_(desc_view.begin())
             {
                 // if bounds are invalid, exit early
-                HID_RP_ASSERT(desc_view.has_valid_bounds(), ex_invalid_bounds);
+                hid::rdf::check<hid::rdf::ex_invalid_bounds>(desc_view.has_valid_bounds());
 #if defined(__EXCEPTIONS) or defined(_CPPUNWIND)
                 try
 #endif

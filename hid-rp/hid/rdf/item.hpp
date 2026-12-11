@@ -29,22 +29,22 @@ class alignas(1) item_header
 
     [[nodiscard]] constexpr global::tag global_tag() const
     {
-        HID_RP_ASSERT(type() == item_type::GLOBAL, ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(type() == item_type::GLOBAL);
         return static_cast<global::tag>(short_tag());
     }
     [[nodiscard]] constexpr local::tag local_tag() const
     {
-        HID_RP_ASSERT(type() == item_type::LOCAL, ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(type() == item_type::LOCAL);
         return static_cast<local::tag>(short_tag());
     }
     [[nodiscard]] constexpr main::tag main_tag() const
     {
-        HID_RP_ASSERT(type() == item_type::MAIN, ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(type() == item_type::MAIN);
         return static_cast<main::tag>(short_tag());
     }
     [[nodiscard]] constexpr tag unified_tag() const
     {
-        HID_RP_ASSERT(is_short(), ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(is_short());
         return static_cast<tag>(static_cast<unsigned>(prefix_) >> 2U);
     }
     template <typename TTag>
@@ -63,7 +63,7 @@ class alignas(1) item_header
     [[nodiscard]] constexpr static std::uint32_t get_unsigned_value(const item_header* header,
                                                                     const byte_type* ptr)
     {
-        HID_RP_ASSERT(!header->is_long(), ex_item_long);
+        check<ex_item_long>(!header->is_long());
 
         std::uint32_t value = 0;
         for (byte_type i = header->short_data_size(); i > 0;)
@@ -225,7 +225,7 @@ class alignas(1) item : public item_header
     template <typename TTag>
     [[nodiscard]] TTag tag() const
     {
-        HID_RP_ASSERT(is_correct_type<TTag>(), ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(is_correct_type<TTag>());
         if (is_short()) [[likely]]
         {
             return static_cast<TTag>(short_tag());
@@ -260,13 +260,13 @@ class alignas(1) item : public item_header
 
     [[nodiscard]] std::uint32_t value_unsigned() const
     {
-        HID_RP_ASSERT(is_short(), ex_item_long);
+        check<ex_item_long>(is_short());
         return get_unsigned_value(this, data_);
     }
 
     [[nodiscard]] std::int32_t value_signed() const
     {
-        HID_RP_ASSERT(is_short(), ex_item_long);
+        check<ex_item_long>(is_short());
         return get_signed_value(this, data_);
     }
 
@@ -311,14 +311,14 @@ class alignas(1) short_item_buffer : public item_header
     constexpr short_item_buffer()
         : data_buffer_()
     {
-        HID_RP_ASSERT(is_short(), ex_item_long);
+        check<ex_item_long>(is_short());
     }
 
     // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
     constexpr short_item_buffer(const byte_type* data)
         : item_header(data[0]), data_buffer_()
     {
-        HID_RP_ASSERT(is_short(), ex_item_long);
+        check<ex_item_long>(is_short());
         std::copy(data + 1, data + 1 + data_size(), data_buffer_.begin());
     }
     // NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic)
@@ -326,7 +326,7 @@ class alignas(1) short_item_buffer : public item_header
     template <typename TTag>
     [[nodiscard]] constexpr TTag tag() const
     {
-        HID_RP_ASSERT(is_correct_type<TTag>(), ex_item_invalid_tag_type);
+        check<ex_item_invalid_tag_type>(is_correct_type<TTag>());
         return static_cast<TTag>(short_tag());
     }
 

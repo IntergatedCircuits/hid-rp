@@ -136,7 +136,7 @@ class short_item : public array<1 + DATA_SIZE>
     constexpr short_item(TTag tag, TData val)
         : short_item(tag)
     {
-        HID_RP_ASSERT(item_value_fits<DATA_SIZE>(val), ex_item_value_overflow);
+        check<ex_item_value_overflow>(item_value_fits<DATA_SIZE>(val));
         // NOLINTNEXTLINE(bugprone-signed-char-misuse)
         auto value = static_cast<std::uint32_t>(val);
         for (byte_type i = 0; i < DATA_SIZE; ++i)

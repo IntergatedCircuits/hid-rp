@@ -3,49 +3,54 @@
 
 #include <cassert>
 #include <cstdint>
-#include <utility>
 #include "hid/rdf/constants.hpp"
+#include <source_location>
 #include <type_traits>
 
-/// @brief Runtime reaction to a failed check, used outside of constant evaluation only.
-///        Throws the exception when exceptions are enabled, otherwise falls back to assert().
+/// @brief Runtime reaction to a failed @ref hid::rdf::check, used outside of constant evaluation
+///        only. It receives the exception object describing the error, and the
+///        std::source_location of the failed check. Define it before including any hid-rp header
+///        to customize it. By default it throws the exception when exceptions are enabled,
+///        otherwise it falls back to assert().
 #ifndef HID_RP_RUNTIME_FAILURE
 #if defined(__EXCEPTIONS) or defined(_CPPUNWIND)
-#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) throw(EXCEPTION(__VA_ARGS__))
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, LOCATION) throw(EXCEPTION)
 #elif defined(NDEBUG)
-#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) static_cast<void>(0)
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, LOCATION) static_cast<void>(0)
 #else
-#define HID_RP_RUNTIME_FAILURE(EXCEPTION, ...) assert(false && "HID report protocol check failed")
+#define HID_RP_RUNTIME_FAILURE(EXCEPTION, LOCATION)                                                \
+    assert(false && "HID report protocol check failed")
 #endif
-#endif
-
-/// @brief Checks a condition, and reports the failure with the given exception type
-///        (a type in the hid::rdf namespace, its constructor arguments may follow).
-///        During constant evaluation a failure is always a compile error (independently of
-///        exception support, NDEBUG or the platform's assert() implementation), and the
-///        diagnostic names the exception type. At runtime the failure is handled by
-///        @ref HID_RP_RUNTIME_FAILURE.
-#ifndef HID_RP_ASSERT
-#define HID_RP_ASSERT(CONDITION, EXCEPTION, ...)                                                   \
-    ((CONDITION) ? static_cast<void>(0)                                                            \
-                 : ::hid::rdf::check_failed<::hid::rdf::EXCEPTION>(__VA_ARGS__))
 #endif
 
 namespace hid::rdf
 {
 /// @brief  Deliberately not constexpr: calling it during constant evaluation
-///         makes the evaluation fail, so a failed @ref HID_RP_ASSERT becomes a compile error.
+///         makes the evaluation fail, so a failed @ref check becomes a compile error.
 /// @tparam TException: the exception type describing the error, shown in the diagnostic
 template <typename TException>
 inline void constant_evaluation_failed()
 {}
 
-/// @brief  Handles a failed @ref HID_RP_ASSERT check.
-/// @tparam TException: the exception type describing the error
-/// @param  args: the exception's constructor arguments
-template <typename TException, typename... TArgs>
-constexpr void check_failed([[maybe_unused]] TArgs&&... args)
+/// @brief  Checks a condition, and reports the failure with the given exception.
+///         During constant evaluation a failure is always a compile error (independently of
+///         exception support, NDEBUG or the platform's assert() implementation), and the
+///         diagnostic names the exception type. At runtime the failure is handled by
+///         @ref HID_RP_RUNTIME_FAILURE.
+/// @tparam TException: the exception type describing the error, e.g. check<ex_item_long>(...),
+///         or deduced from the exception argument
+/// @param  condition: the condition that must hold
+/// @param  ex: the exception describing the error, default constructed if not given
+/// @param  location: the location of the check, filled in automatically
+template <typename TException>
+constexpr void
+check(bool condition, [[maybe_unused]] TException ex = {},
+      [[maybe_unused]] std::source_location location = std::source_location::current())
 {
+    if (condition) [[likely]]
+    {
+        return;
+    }
     if (std::is_constant_evaluated())
     {
         constant_evaluation_failed<TException>();
@@ -53,7 +58,7 @@ constexpr void check_failed([[maybe_unused]] TArgs&&... args)
     else
     {
         // NOLINTNEXTLINE(hicpp-exception-baseclass,bugprone-std-exception-baseclass)
-        HID_RP_RUNTIME_FAILURE(TException, std::forward<TArgs>(args)...);
+        HID_RP_RUNTIME_FAILURE(ex, location);
     }
 }
 

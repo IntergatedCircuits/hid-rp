@@ -139,7 +139,7 @@ struct report_protocol_properties
             {
                 for (const auto& size : sizes)
                 {
-                    HID_RP_ASSERT(size % 8 == 0, ex_report_total_size_invalid);
+                    rdf::check<rdf::ex_report_total_size_invalid>(size % 8 == 0);
                 }
             }
         }
@@ -214,7 +214,7 @@ struct report_protocol_properties
         template <std::size_t N>
         constexpr void fill_report_properties_table(std::array<report::properties, N>& table) const
         {
-            HID_RP_ASSERT(table.size() == report_count(), ex_report_table_invalid_size);
+            rdf::check<rdf::ex_report_table_invalid_size>(table.size() == report_count());
             auto table_it = table.begin();
             for (std::size_t type = 0; type < report_bit_sizes_.size(); ++type)
             {
@@ -224,8 +224,8 @@ struct report_protocol_properties
                     {
                         std::size_t byte_size =
                             ((id != 0) * sizeof(report::id)) + (report_bit_sizes_[type][id] / 8);
-                        HID_RP_ASSERT(byte_size <= std::numeric_limits<std::uint16_t>::max(),
-                                      ex_report_invalid_size);
+                        rdf::check<rdf::ex_report_invalid_size>(
+                            byte_size <= std::numeric_limits<std::uint16_t>::max());
                         *table_it = report::properties{
                             .selector = report::selector(static_cast<report::type>(type + 1), id),
                             .size = static_cast<std::uint16_t>(byte_size),
@@ -251,9 +251,9 @@ struct report_protocol_properties
                                [[maybe_unused]] unsigned tlc_number) override
         {
             // only for descriptor verification purpose
-            HID_RP_ASSERT(!check_delimiters(main_section) or
-                              (collection != rdf::main::collection_type::APPLICATION),
-                          ex_delimiter_invalid_location);
+            rdf::check<rdf::ex_delimiter_invalid_location>(
+                !check_delimiters(main_section) or
+                (collection != rdf::main::collection_type::APPLICATION));
             return control::CONTINUE;
         }
 
@@ -263,7 +263,7 @@ struct report_protocol_properties
                              [[maybe_unused]] unsigned tlc_number) override
         {
             // only for descriptor verification purpose
-            HID_RP_ASSERT(!check_delimiters(main_section), ex_delimiter_invalid_location);
+            rdf::check<rdf::ex_delimiter_invalid_location>(!check_delimiters(main_section));
             return control::CONTINUE;
         }
 
@@ -280,21 +280,20 @@ struct report_protocol_properties
             if (report_params.id)
             {
                 // check that there is no report field with missing ID
-                HID_RP_ASSERT(std::ranges::none_of(report_bit_sizes_,
-                                                   [](const auto& sizes) { return sizes[0] > 0; }),
-                              ex_report_id_missing);
+                rdf::check<rdf::ex_report_id_missing>(std::ranges::none_of(
+                    report_bit_sizes_, [](const auto& sizes) { return sizes[0] > 0; }));
             }
             else
             {
                 // check that there is no report field with ID (possible with Push and Pop)
-                HID_RP_ASSERT(!uses_report_ids(), ex_report_id_missing);
+                rdf::check<rdf::ex_report_id_missing>(!uses_report_ids());
             }
 
             if (main_item.value_unsigned() & main::data_field_flag::BUFFERED_BYTES)
             {
-                HID_RP_ASSERT((report_params.size % 8 == 0) and
-                                  (bit_size(rtype, report_params.id) % 8 == 0),
-                              ex_buffered_bytes_misaligned, main_item.main_tag());
+                rdf::check((report_params.size % 8 == 0) and
+                               (bit_size(rtype, report_params.id) % 8 == 0),
+                           rdf::ex_buffered_bytes_misaligned(main_item.main_tag()));
             }
 
             // increase size of this report, its byte size (with the report ID) must fit in
@@ -306,8 +305,8 @@ struct report_protocol_properties
                 8U;
             const std::uint64_t field_bit_size =
                 std::uint64_t{report_params.size} * report_params.count;
-            HID_RP_ASSERT(field_bit_size <= (max_bit_size - report_bit_size),
-                          ex_report_invalid_size);
+            rdf::check<rdf::ex_report_invalid_size>(field_bit_size <=
+                                                    (max_bit_size - report_bit_size));
             report_bit_size += static_cast<bit_size_type>(field_bit_size);
 
             // the following are only compile-time checks:
@@ -320,12 +319,12 @@ struct report_protocol_properties
             }
             else
             {
-                HID_RP_ASSERT(report_tlc_index == tlc_count, ex_report_crossing_tlc_bounds);
+                rdf::check<rdf::ex_report_crossing_tlc_bounds>(report_tlc_index == tlc_count);
             }
 
-            HID_RP_ASSERT(!check_delimiters(main_section) or
-                              (main_item.value_unsigned() & main::data_field_flag::VARIABLE),
-                          ex_delimiter_invalid_main_item);
+            rdf::check<rdf::ex_delimiter_invalid_main_item>(
+                !check_delimiters(main_section) or
+                (main_item.value_unsigned() & main::data_field_flag::VARIABLE));
 
             // usage limits verification
             short_item_buffer usage_min_item{};
@@ -336,11 +335,11 @@ struct report_protocol_properties
                 switch (item.unified_tag())
                 {
                 case tag::USAGE_MINIMUM:
-                    HID_RP_ASSERT(!usage_min_item, ex_usage_min_duplicate);
+                    rdf::check<rdf::ex_usage_min_duplicate>(!usage_min_item);
                     usage_min_item = item;
                     break;
                 case tag::USAGE_MAXIMUM:
-                    HID_RP_ASSERT(!usage_max_item, ex_usage_max_duplicate);
+                    rdf::check<rdf::ex_usage_max_duplicate>(!usage_max_item);
                     usage_max_item = item;
                     break;
                 case tag::USAGE:
@@ -354,19 +353,19 @@ struct report_protocol_properties
             {
                 if ((usage_min_item.data_size() == 4) or (usage_max_item.data_size() == 4))
                 {
-                    HID_RP_ASSERT(usage_min_item.data_size() == usage_max_item.data_size(),
-                                  ex_usage_limits_size_mismatch);
+                    rdf::check<rdf::ex_usage_limits_size_mismatch>(usage_min_item.data_size() ==
+                                                                   usage_max_item.data_size());
                 }
                 auto usage_min = usage_min_item.value_unsigned();
                 auto usage_max = usage_max_item.value_unsigned();
-                HID_RP_ASSERT((usage_min >> 16) == (usage_max >> 16),
-                              ex_usage_limits_page_mismatch);
-                HID_RP_ASSERT(usage_min <= usage_max, ex_usage_limits_crossed);
+                rdf::check<rdf::ex_usage_limits_page_mismatch>((usage_min >> 16) ==
+                                                               (usage_max >> 16));
+                rdf::check<rdf::ex_usage_limits_crossed>(usage_min <= usage_max);
                 usage_present = true;
             }
             else
             {
-                HID_RP_ASSERT(usage_min_item == usage_max_item, ex_usage_limit_missing);
+                rdf::check<rdf::ex_usage_limit_missing>(usage_min_item == usage_max_item);
             }
 
             if (!usage_present)
@@ -387,14 +386,14 @@ struct report_protocol_properties
                     {
                         const auto half_range =
                             static_cast<std::int64_t>(std::uint64_t{1} << (report_params.size - 1));
-                        HID_RP_ASSERT(logical_limits.min >= -half_range, ex_logical_min_oob);
-                        HID_RP_ASSERT(logical_limits.max <= (half_range - 1), ex_logical_max_oob);
+                        rdf::check<rdf::ex_logical_min_oob>(logical_limits.min >= -half_range);
+                        rdf::check<rdf::ex_logical_max_oob>(logical_limits.max <= (half_range - 1));
                     }
                     else
                     {
                         const auto range =
                             static_cast<std::int64_t>(std::uint64_t{1} << report_params.size);
-                        HID_RP_ASSERT(logical_limits.max <= (range - 1), ex_logical_max_oob);
+                        rdf::check<rdf::ex_logical_max_oob>(logical_limits.max <= (range - 1));
                     }
                 }
 
@@ -404,11 +403,11 @@ struct report_protocol_properties
             {
                 // array and buffered bytes fields are unsigned
                 auto logical_limits = get_logical_limits_unsigned(global_state);
-                HID_RP_ASSERT(logical_limits.min <= 1, ex_logical_min_oob);
+                rdf::check<rdf::ex_logical_min_oob>(logical_limits.min <= 1);
                 if (report_params.size < 32)
                 {
                     const std::uint64_t range = std::uint64_t{1} << report_params.size;
-                    HID_RP_ASSERT(logical_limits.max <= (range - 1), ex_logical_max_oob);
+                    rdf::check<rdf::ex_logical_max_oob>(logical_limits.max <= (range - 1));
                 }
 
                 get_physical_limits(global_state);
