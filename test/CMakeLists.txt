@@ -49,6 +49,21 @@ target_link_libraries(${PROJECT_NAME}-test
 )
 add_test(NAME ${PROJECT_NAME}-test COMMAND ${PROJECT_NAME}-test)
 
+# Runtime parsing of invalid descriptors without exceptions and with NDEBUG,
+# where failed checks don't stop the execution, checked for memory errors.
+add_executable(${PROJECT_NAME}-test-noexcept parsing_without_exceptions.cpp)
+target_link_libraries(${PROJECT_NAME}-test-noexcept PRIVATE ${PROJECT_NAME})
+target_compile_definitions(${PROJECT_NAME}-test-noexcept PRIVATE NDEBUG)
+target_compile_options(${PROJECT_NAME}-test-noexcept PRIVATE
+    $<IF:$<CXX_COMPILER_ID:MSVC>,/EHs-c-,-fno-exceptions>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fsanitize=address>
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fno-omit-frame-pointer>
+)
+target_link_options(${PROJECT_NAME}-test-noexcept PRIVATE
+    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-fsanitize=address>
+)
+add_test(NAME ${PROJECT_NAME}-test-noexcept COMMAND ${PROJECT_NAME}-test-noexcept)
+
 # Negative compile-time tests: each target below must fail to build.
 # EXCLUDE_FROM_ALL keeps them out of the default `all` target; the matching
 # ctest entry builds the target on demand and expects that build to fail.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MPL-2.0
 #pragma once
 
+#include <array>
 #include <iterator>
 #include <span>
 #include "hid/rdf/item.hpp"
@@ -145,13 +146,14 @@ class items_view_base
     /// @return true if the view is valid, false otherwise
     [[nodiscard]] constexpr bool has_valid_bounds() const
     {
-        for (auto it = this->begin(); it != this->end(); ++it)
+        for (const byte_type* ptr = begin_; ptr != end_;)
         {
-            // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-pointer-arithmetic)
-            if ((it.ptr_ + (*it).size()) > end_)
+            const auto size = bounded_item_size(ptr, end_);
+            if (size == 0)
             {
                 return false;
             }
+            ptr += size; // NOLINT(cppcoreguidelines-pro-bounds-pointer-arithmetic)
         }
         return true;
     }
@@ -169,6 +171,37 @@ class items_view_base
     {}
 
   private:
+    /// @brief  Determines the size of an item, without reading or pointing outside of the range.
+    /// @param  ptr: the first byte of the item, must be before end
+    /// @param  end: the end of the range
+    /// @return the size of the item, or 0 if the item isn't complete within the range
+    [[nodiscard]] constexpr static std::size_t bounded_item_size(const byte_type* ptr,
+                                                                 const byte_type* end)
+    {
+        // NOLINTBEGIN(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        const auto available = static_cast<std::size_t>(end - ptr);
+        std::size_t size{};
+        if (ptr[0] == LONG_ITEM_PREFIX)
+        {
+            // long item: prefix, data size, long tag, data
+            constexpr std::size_t long_header_size = 3;
+            if (available < long_header_size)
+            {
+                return 0;
+            }
+            size = long_header_size + ptr[1];
+        }
+        else
+        {
+            constexpr std::array<byte_type, 4> short_data_sizes{0, 1, 2, 4};
+            size = 1 + short_data_sizes[ptr[0] & 3U];
+        }
+        // NOLINTEND(cppcoreguidelines-pro-bounds-pointer-arithmetic)
+        return (size <= available) ? size : 0;
+    }
+
+    constexpr static byte_type LONG_ITEM_PREFIX = 0xfe;
+
     const byte_type* begin_;
     const byte_type* end_;
 };

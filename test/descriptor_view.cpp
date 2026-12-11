@@ -40,5 +40,18 @@ SUITE(descriptor_view_)
         CHECK(!descriptor_view(a2).has_valid_bounds());
         constexpr auto a3 = std::to_array<std::uint8_t>({0x03, 0x01, 0x23, 0x45});
         CHECK(!descriptor_view(a3).has_valid_bounds());
+
+        // long items: the size byte must be checked before it's read
+        constexpr auto long_ok = std::to_array<std::uint8_t>({0x05, 0x01, 0xfe, 0x01, 0x10, 0x00});
+        static_assert(ce_descriptor_view(long_ok).has_valid_bounds());
+        CHECK(descriptor_view(long_ok).has_valid_bounds());
+        constexpr auto long_prefix = std::to_array<std::uint8_t>({0x05, 0x01, 0xfe});
+        static_assert(!ce_descriptor_view(long_prefix).has_valid_bounds());
+        CHECK(!descriptor_view(long_prefix).has_valid_bounds());
+        constexpr auto long_header = std::to_array<std::uint8_t>({0xfe, 0x00});
+        static_assert(!ce_descriptor_view(long_header).has_valid_bounds());
+        constexpr auto long_data = std::to_array<std::uint8_t>({0xfe, 0x02, 0x10, 0x00});
+        static_assert(!ce_descriptor_view(long_data).has_valid_bounds());
+        CHECK(!descriptor_view(long_data).has_valid_bounds());
     };
 };

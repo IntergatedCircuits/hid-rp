@@ -18,14 +18,22 @@ class global_item_store
     constexpr void add_item(const short_item_buffer& new_item)
     {
         auto tag = new_item.global_tag();
-        HID_RP_ASSERT(is_tag_stored(tag), ex_item_unknown);
+        if (!is_tag_stored(tag))
+        {
+            HID_RP_ASSERT(false, ex_item_unknown);
+            return;
+        }
         item_by_tag(tag) = new_item;
     }
 
     void add_item(const item& new_item)
     {
         auto tag = new_item.global_tag();
-        HID_RP_ASSERT(is_tag_stored(tag), ex_item_unknown);
+        if (!is_tag_stored(tag))
+        {
+            HID_RP_ASSERT(false, ex_item_unknown);
+            return;
+        }
         item_by_tag(tag) = new_item;
     }
 
@@ -169,7 +177,7 @@ class parser
         }
         const auto* page = global_state.get_item(global::tag::USAGE_PAGE);
         HID_RP_ASSERT(page != nullptr, ex_usage_page_missing);
-        auto page_id = page->value_unsigned();
+        auto page_id = (page != nullptr) ? page->value_unsigned() : 0;
         HID_RP_ASSERT(page_id > 0, ex_usage_page_zero);
         HID_RP_ASSERT(page_id <= std::numeric_limits<page_id_t>::max(), ex_usage_page_oor);
         return usage_t(page_id, usage_item.value_unsigned());
@@ -225,12 +233,12 @@ class parser
         }
         const auto* report_size_item = global_state.get_item(global::tag::REPORT_SIZE);
         HID_RP_ASSERT(report_size_item != nullptr, ex_report_size_missing);
-        params.size = report_size_item->value_unsigned();
+        params.size = (report_size_item != nullptr) ? report_size_item->value_unsigned() : 0;
         HID_RP_ASSERT(params.size > 0, ex_report_size_zero);
 
         const auto* report_count_item = global_state.get_item(global::tag::REPORT_COUNT);
         HID_RP_ASSERT(report_count_item != nullptr, ex_report_count_missing);
-        params.count = report_count_item->value_unsigned();
+        params.count = (report_count_item != nullptr) ? report_count_item->value_unsigned() : 0;
         HID_RP_ASSERT(params.count > 0, ex_report_count_zero);
         return params;
     }
@@ -244,6 +252,10 @@ class parser
         HID_RP_ASSERT(min_item != nullptr, ex_logical_min_missing);
         const auto* max_item = global_state.get_item(global::tag::LOGICAL_MAXIMUM);
         HID_RP_ASSERT(max_item != nullptr, ex_logical_max_missing);
+        if ((min_item == nullptr) or (max_item == nullptr))
+        {
+            return limits<std::int32_t>{};
+        }
         auto lim = limits<std::int32_t>{min_item->value_signed(), max_item->value_signed()};
         HID_RP_ASSERT(lim.min <= lim.max, ex_logical_limits_crossed);
         return lim;
@@ -259,6 +271,10 @@ class parser
         HID_RP_ASSERT(min_item != nullptr, ex_logical_min_missing);
         const auto* max_item = global_state.get_item(global::tag::LOGICAL_MAXIMUM);
         HID_RP_ASSERT(max_item != nullptr, ex_logical_max_missing);
+        if ((min_item == nullptr) or (max_item == nullptr))
+        {
+            return limits<std::uint32_t>{};
+        }
         auto lim = limits<std::uint32_t>{min_item->value_unsigned(), max_item->value_unsigned()};
         HID_RP_ASSERT(lim.min <= lim.max, ex_logical_limits_crossed);
         return lim;
@@ -311,11 +327,20 @@ class parser
     /// @return the iterator to the first item that was not processed
     constexpr TIterator parse_items(descriptor_view_type desc_view)
     {
-        HID_RP_ASSERT(desc_view.has_valid_bounds(), ex_invalid_bounds);
+        // these checks protect the memory accesses of the parsing,
+        // so they stop it even when HID_RP_ASSERT doesn't
+        if (!desc_view.has_valid_bounds())
+        {
+            HID_RP_ASSERT(false, ex_invalid_bounds);
+            return desc_view.begin();
+        }
 
         constexpr std::size_t max_global_stack_depth = 5;
-        HID_RP_ASSERT(global_stack_depth(desc_view) < max_global_stack_depth,
-                      ex_global_stack_overflow);
+        if (global_stack_depth(desc_view) >= max_global_stack_depth)
+        {
+            HID_RP_ASSERT(false, ex_global_stack_overflow);
+            return desc_view.begin();
+        }
 
         global_item_store global_stack[max_global_stack_depth]; // NOLINT
         return fixed_stack_parse(desc_view, std::span(global_stack, max_global_stack_depth));
@@ -323,9 +348,9 @@ class parser
 
     /// @brief This method parses the HID report descriptor, using a fixed-size stack for global
     /// items.
-    /// @param desc_view: the HID report descriptor's view
-    /// @param global_stack: the stack for global items, which must be large enough to hold the
-    /// maximum depth
+    /// @param desc_view: the HID report descriptor's view, its bounds must already be verified
+    /// @param global_stack: the stack for global items, if it is not large enough to hold the
+    /// maximum depth, the parsing stops at the Push item that overflows it
     /// @return the iterator to the first item that was not processed
     // NOLINTNEXTLINE(readability-function-cognitive-complexity)
     constexpr TIterator fixed_stack_parse(const descriptor_view_type& desc_view,
@@ -336,6 +361,11 @@ class parser
         unsigned collection_depth = 0;
         unsigned tlc_number = 0;
         auto last_main_item = desc_view.end();
+        if (global_stack.empty())
+        {
+            HID_RP_ASSERT(false, ex_global_stack_overflow);
+            return desc_view.begin();
+        }
 
         for (auto item_iter = desc_view.begin(); item_iter != desc_view.end(); ++item_iter)
         {
@@ -413,8 +443,11 @@ class parser
                 {
                 case global::tag::PUSH:
                     HID_RP_ASSERT(not this_item.has_data(), ex_push_nonempty);
-                    HID_RP_ASSERT((global_stack_depth + 1) < global_stack.size(),
-                                  ex_global_stack_overflow);
+                    if ((global_stack_depth + 1) >= global_stack.size())
+                    {
+                        HID_RP_ASSERT(false, ex_global_stack_overflow);
+                        return item_iter;
+                    }
 
                     // the current state is kept, backed up on the stack
                     global_stack[global_stack_depth + 1] = global_stack[global_stack_depth];
@@ -423,16 +456,22 @@ class parser
 
                 case global::tag::POP:
                     HID_RP_ASSERT(not this_item.has_data(), ex_pop_nonempty);
-                    HID_RP_ASSERT(global_stack_depth > 0, ex_pop_unmatched);
+                    if (global_stack_depth == 0)
+                    {
+                        HID_RP_ASSERT(false, ex_pop_unmatched);
+                        return item_iter;
+                    }
 
                     // the last backup is restored
                     global_stack_depth--;
                     break;
 
                 default:
-                    HID_RP_ASSERT(this_item.template tag<global::tag>() <=
-                                      global::tag::REPORT_COUNT,
-                                  ex_item_unknown);
+                    if (this_item.template tag<global::tag>() > global::tag::REPORT_COUNT)
+                    {
+                        HID_RP_ASSERT(false, ex_item_unknown);
+                        return item_iter;
+                    }
                     global_stack[global_stack_depth].add_item(this_item);
                     break;
                 }
